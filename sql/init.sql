@@ -126,7 +126,7 @@ CREATE TABLE shipments (
     order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
     tracking_number VARCHAR(100),
     carrier VARCHAR(100),
-    status VARCHAR(50) DEFAULT 'pending' CHECK (status IN ('pending', 'packed', 'out_for_delivery', 'delivered')),
+    status VARCHAR(50) DEFAULT 'pending' CHECK (status IN ('pending', 'packed', 'out_for_delivery', 'delivered', 'cancelled')),
     estimated_delivery DATE,
     actual_delivery DATE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
