@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - Staff</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/staff.css">
+    <link rel="stylesheet" href="/css/staff-dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        .report-section { margin-bottom: 28px; }
+        .report-section-title { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .report-section-title i { color: var(--red); }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+        .kpi-card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; align-items: center; gap: 16px; }
+        .kpi-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: white; flex-shrink: 0; }
+        .kpi-icon.blue { background: linear-gradient(135deg, #2196f3, #6c5ce7); }
+        .kpi-icon.green { background: linear-gradient(135deg, #00b894, #00cec9); }
+        .kpi-icon.orange { background: linear-gradient(135deg, #fdcb6e, #e17055); }
+        .kpi-icon.red { background: linear-gradient(135deg, #e17055, #d63031); }
+        .kpi-value { font-size: 24px; font-weight: 800; color: #1a1a1a; }
+        .kpi-label { font-size: 12px; color: #888; margin-top: 2px; }
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .chart-box { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .chart-box h4 { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #444; }
+        .chart-box canvas { max-height: 260px; max-width: 100%; }
+        .gen-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .gen-form .fg { display: flex; flex-direction: column; gap: 4px; }
+        .gen-form .fg label { font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.3px; }
+        .gen-form .fg input, .gen-form .fg select { padding: 8px 12px; border: 2px solid #e8e8e8; border-radius: 8px; font-size: 13px; font-family: 'Inter', sans-serif; background: white; }
+        .gen-form .fg input:focus, .gen-form .fg select:focus { outline: none; border-color: var(--red); }
+        .gen-form .fg input, .gen-form .fg select { min-width: 140px; }
+        .date-range-row { display: flex; gap: 8px; align-items: center; }
+        .date-range-row input { min-width: 130px; }
+        .saved-reports-grid { display: grid; gap: 10px; }
+        .saved-report-card { background: white; border-radius: 10px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--red); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .saved-report-card .r-title { font-weight: 600; font-size: 14px; }
+        .saved-report-card .r-meta { font-size: 12px; color: #888; margin-top: 3px; display: flex; gap: 12px; }
+        .saved-report-card .r-actions { display: flex; gap: 6px; }
+        .srch-report { display: flex; gap: 10px; margin-bottom: 14px; }
+        .srch-report input { flex: 1; padding: 9px 14px; border: 2px solid #e8e8e8; border-radius: 8px; font-size: 13px; font-family: 'Inter', sans-serif; }
+        .data-table-wrap { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .data-table-wrap table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .data-table-wrap th { background: #f8f9fa; padding: 12px 16px; text-align: left; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #555; border-bottom: 2px solid #eee; }
+        .data-table-wrap td { padding: 10px 16px; border-bottom: 1px solid #f0f0f0; }
+        .data-table-wrap tr:hover td { background: #fafbfc; }
+        .edit-notes-modal textarea { width: 100%; min-height: 80px; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 13px; resize: vertical; }
+        .product-name-cell { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        @media (max-width: 900px) {
+            .kpi-grid { grid-template-columns: repeat(2,1fr); }
+            .charts-grid { grid-template-columns: 1fr; }
+            .gen-form { flex-direction: column; }
+            .gen-form .fg input, .gen-form .fg select { min-width: auto; width: 100%; }
+            .date-range-row { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="staff-nav">
+        <div class="container">
+            <div class="nav-brand">
+                <span>OUTPOST</span>
+                <span class="brand-sub">STAFF</span>
+            </div>
+            <div class="nav-links">
+                <a href="/staff/dashboard.html"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="/staff/orders.html"><i class="fas fa-list-ul"></i> Orders</a>
+                <a href="/staff/products.html"><i class="fas fa-box"></i> Products</a>
+                <a href="/staff/banners.html"><i class="fas fa-images"></i> Banners</a>
+                <a href="/staff/cancellations.html"><i class="fas fa-times-circle"></i> Cancellations</a>
+                <a href="/staff/shipments.html"><i class="fas fa-truck"></i> Shipments</a>
+                <a href="/staff/reports.html" class="active"><i class="fas fa-chart-line"></i> Reports</a>
+            </div>
+            <div class="nav-actions">
+                <a href="/" class="back-store"><i class="fas fa-store"></i> Store</a>
+                <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="staff-page">
+        <div class="container">
+
+            <div class="page-header">
+                <h1><i class="fas fa-chart-line"></i> Reports & Analytics</h1>
+            </div>
+
+            <!-- Generator Form -->
+            <div class="gen-form">
+                <div class="fg">
+                    <label>Report Type</label>
+                    <select id="reportType">
+                        <option value="sales">Sales Performance</option>
+                        <option value="inventory">Stock & Inventory</option>
+                        <option value="orders">Order Status</option>
+                    </select>
+                </div>
+                <div class="fg">
+                    <label>Date Range</label>
+                    <select id="reportDateRange" onchange="toggleDateInputs()">
+                        <option value="monthly">Monthly</option>
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+                <div class="fg" id="monthYearGroup">
+                    <label>Month / Year</label>
+                    <div style="display:flex;gap:6px;">
+                        <select id="reportMonth" style="min-width:100px;">
+                            <option value="1">January</option><option value="2">February</option>
+                            <option value="3">March</option><option value="4">April</option>
+                            <option value="5">May</option><option value="6">June</option>
+                            <option value="7">July</option><option value="8">August</option>
+                            <option value="9">September</option><option value="10">October</option>
+                            <option value="11">November</option><option value="12">December</option>
+                        </select>
+                        <select id="reportYear" style="min-width:90px;">
+                            <option value="2025">2025</option>
+                            <option value="2026" selected>2026</option>
+                            <option value="2027">2027</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="fg" id="dateRangeGroup" style="display:none;">
+                    <label>Date Range</label>
+                    <div class="date-range-row">
+                        <input type="date" id="reportStartDate">
+                        <span style="color:#999;">to</span>
+                        <input type="date" id="reportEndDate">
+                    </div>
+                </div>
+                <div class="fg" style="flex:1;min-width:160px;">
+                    <label>Report Title</label>
+                    <input type="text" id="reportTitle" placeholder="Optional custom title">
+                </div>
+                <div class="fg" style="align-self:flex-end;">
+                    <button class="btn btn-primary" onclick="generateReport()" style="padding:9px 22px;border:none;border-radius:8px;background:var(--red);color:white;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;display:flex;align-items:center;gap:6px;">
+                        <i class="fas fa-chart-bar"></i> Generate
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Report Area -->
+            <div id="activeReport" style="display:none;">
+                <div class="report-section">
+                    <div class="report-section-title">
+                        <i class="fas fa-chart-simple"></i>
+                        <span id="activeReportTitle"></span>
+                        <span style="flex:1;"></span>
+                        <button class="btn btn-sm" onclick="exportCSV()" style="background:#f0f0f0;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-family:'Inter',sans-serif;font-size:12px;display:flex;align-items:center;gap:4px;"><i class="fas fa-file-csv"></i> CSV</button>
+                        <button class="btn btn-sm" onclick="printReport()" style="background:#f0f0f0;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-family:'Inter',sans-serif;font-size:12px;display:flex;align-items:center;gap:4px;margin-left:6px;"><i class="fas fa-print"></i> PDF</button>
+                    </div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="kpi-grid" id="kpiCards"></div>
+
+                <!-- Charts -->
+                <div class="charts-grid" id="chartsArea" style="margin-top:16px;"></div>
+
+                <!-- Data Table -->
+                <div class="report-section" style="margin-top:20px;">
+                    <div class="report-section-title"><i class="fas fa-table"></i> Detailed Data</div>
+                    <div class="data-table-wrap" id="dataTable"></div>
+                </div>
+            </div>
+
+            <!-- Saved Reports -->
+            <div class="report-section" style="margin-top:16px;">
+                <div class="report-section-title"><i class="fas fa-history"></i> Saved Reports</div>
+                <div class="srch-report">
+                    <input type="text" id="savedSearch" placeholder="Search saved reports..." onkeyup="loadSavedReports()">
+                    <select id="savedTypeFilter" onchange="loadSavedReports()" style="padding:9px 14px;border:2px solid #e8e8e8;border-radius:8px;font-size:13px;font-family:'Inter',sans-serif;">
+                        <option value="">All Types</option>
+                        <option value="sales">Sales</option>
+                        <option value="inventory">Inventory</option>
+                        <option value="orders">Orders</option>
+                    </select>
+                </div>
+                <div id="savedReportsList"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Edit Notes Modal -->
+    <div class="modal" id="editNotesModal">
+        <div class="modal-content" style="max-width:450px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-edit"></i> Edit Report</h3>
+                <button class="close-modal" onclick="closeModal('editNotesModal')">&times;</button>
+            </div>
+            <div class="modal-body edit-notes-modal">
+                <input type="hidden" id="editReportId">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="editReportTitle" style="width:100%;padding:10px;border:2px solid #e8e8e8;border-radius:8px;font-family:'Inter',sans-serif;font-size:13px;">
+                </div>
+                <div class="form-group" style="margin-top:12px;">
+                    <label>Notes</label>
+                    <textarea id="editReportNotes" placeholder="Add notes about this report..."></textarea>
+                </div>
+                <button class="btn btn-primary full-width" onclick="saveReportEdit()" style="margin-top:12px;padding:10px;border:none;border-radius:8px;background:var(--red);color:white;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;">
+                    <i class="fas fa-save"></i> Save
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">
+        <span id="notificationMessage"></span>
+    </div>
+
+    <script src="/js/staff/reports.js"></script>
+</body>
+</html>

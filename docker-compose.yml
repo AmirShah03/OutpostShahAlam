@@ -1,0 +1,69 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: outpost_db
+    environment:
+      POSTGRES_USER: outpost_user
+      POSTGRES_PASSWORD: outpost_password
+      POSTGRES_DB: outpost_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - outpost_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U outpost_user -d outpost_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: outpost_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@outpost.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json
+    networks:
+      - outpost_network
+
+  app:
+    build: .
+    container_name: outpost_app
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      DB_HOST: postgres
+      DB_USER: outpost_user
+      DB_PASSWORD: outpost_password
+      DB_NAME: outpost_db
+      DB_PORT: 5432
+      JWT_SECRET: your_jwt_secret_key_change_in_production
+      PORT: 3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /app/node_modules
+    networks:
+      - outpost_network
+    command: npm run dev
+
+volumes:
+  postgres_data:
+  pgadmin_data:
+
+networks:
+  outpost_network:
+    driver: bridge

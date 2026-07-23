@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products - Staff</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/staff.css">
+    <link rel="stylesheet" href="/css/staff-dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- ===== NAVIGATION ===== -->
+    <nav class="staff-nav">
+        <div class="container">
+            <div class="nav-brand">
+                <span>OUTPOST</span>
+                <span class="brand-sub">STAFF</span>
+            </div>
+            <div class="nav-links">
+                <a href="/staff/dashboard.html"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="/staff/orders.html"><i class="fas fa-list-ul"></i> Orders</a>
+                <a href="/staff/products.html" class="active"><i class="fas fa-box"></i> Products</a>
+                <a href="/staff/banners.html"><i class="fas fa-images"></i> Banners</a>
+                <a href="/staff/cancellations.html"><i class="fas fa-times-circle"></i> Cancellations</a>
+                <a href="/staff/shipments.html"><i class="fas fa-truck"></i> Shipments</a>
+                <a href="/staff/reports.html"><i class="fas fa-chart-line"></i> Reports</a>
+            </div>
+            <div class="nav-actions">
+                <a href="/" class="back-store"><i class="fas fa-store"></i> Store</a>
+                <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== PAGE CONTENT ===== -->
+    <div class="staff-page">
+        <div class="container">
+            <div class="page-header">
+                <h1><i class="fas fa-box"></i> Manage Products</h1>
+                <button class="btn-add" onclick="showAddProductModal()">
+                    <i class="fas fa-plus"></i> Add Product
+                </button>
+            </div>
+
+            <div class="page-filters">
+                <input type="text" id="productSearch" placeholder="Search products..." onkeyup="loadProducts()">
+                <select id="productCategoryFilter" onchange="loadProducts()">
+                    <option value="">All Categories</option>
+                    <option value="Uniform">Uniform</option>
+                    <option value="Accessories">Accessories</option>
+                    <option value="Boots">Boots</option>
+                    <option value="Tshirt">T-Shirt</option>
+                </select>
+            </div>
+
+            <div id="productsList">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading products...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- ADD PRODUCT MODAL - ENHANCED -->
+    <!-- ============================================================ -->
+    <div class="modal" id="addProductModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3><i class="fas fa-plus-circle" style="color:#0984e3;"></i> Add New Product</h3>
+                <button class="close-modal" onclick="closeModal('addProductModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addProductForm" novalidate>
+
+                    <!-- ===== PRODUCT DETAILS ===== -->
+                    <div class="form-section">
+                        <div class="section-title">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Product Details</span>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Product Name <span class="required">*</span></label>
+                                <input type="text" id="prodName" placeholder="Enter product name" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Category</label>
+                                <select id="prodCategory">
+                                    <option value="Uniform">👕 Uniform</option>
+                                    <option value="Accessories">⌚ Accessories</option>
+                                    <option value="Boots">👢 Boots</option>
+                                    <option value="Tshirt">👕 T-Shirt</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea id="prodDesc" rows="2" placeholder="Enter product description..."></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Price (RM) <span class="required">*</span></label>
+                                <input type="number" id="prodPrice" step="0.01" placeholder="0.00" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Color</label>
+                                <input type="text" id="prodColor" placeholder="e.g., White, Blue">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== SIZES SECTION ===== -->
+                    <div class="form-section">
+                        <div class="section-title">
+                            <i class="fas fa-ruler-combined"></i>
+                            <span>Sizes & Stock</span>
+                        </div>
+                        <div id="sizeList">
+                            <div class="empty-state">
+                                <i class="fas fa-boxes"></i>
+                                <p>No sizes added yet</p>
+                                <span>Add sizes below</span>
+                            </div>
+                        </div>
+                        <div class="size-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Size</label>
+                                    <select id="sizeSelect">
+                                        <optgroup label="Clothing Sizes">
+                                            <option value="XS">XS</option>
+                                            <option value="S">S</option>
+                                            <option value="M" selected>M</option>
+                                            <option value="L">L</option>
+                                            <option value="XL">XL</option>
+                                            <option value="XXL">XXL</option>
+                                            <option value="3XL">3XL</option>
+                                            <option value="4XL">4XL</option>
+                                            <option value="5XL">5XL</option>
+                                            <option value="6XL">6XL</option>
+                                            <option value="7XL">7XL</option>
+                                        </optgroup>
+                                        <optgroup label="Waist Sizes">
+                                            <option value="28">28</option>
+                                            <option value="29">29</option>
+                                            <option value="30">30</option>
+                                            <option value="31">31</option>
+                                            <option value="32">32</option>
+                                            <option value="33">33</option>
+                                            <option value="34">34</option>
+                                            <option value="36">36</option>
+                                            <option value="38">38</option>
+                                            <option value="40">40</option>
+                                            <option value="42">42</option>
+                                            <option value="44">44</option>
+                                            <option value="46">46</option>
+                                            <option value="48">48</option>
+                                            <option value="50">50</option>
+                                        </optgroup>
+                                        <optgroup label="Other">
+                                            <option value="One Size">One Size</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Stock</label>
+                                    <input type="number" id="sizeStock" placeholder="0" min="0">
+                                </div>
+                                <div class="form-group">
+                                    <label>Extra Price (RM)</label>
+                                    <input type="number" id="sizePriceAdj" placeholder="0.00" step="0.01" min="0">
+                                </div>
+                                <div class="form-group size-add-btn">
+                                    <button type="button" class="btn-add-size" onclick="addSize()">
+                                        <i class="fas fa-plus"></i> Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== IMAGE SECTION - ENHANCED ===== -->
+                    <div class="form-section">
+                        <div class="section-title">
+                            <i class="fas fa-image"></i>
+                            <span>Product Image</span>
+                        </div>
+
+                        <!-- Image Tabs -->
+                        <div class="image-tabs">
+                            <button type="button" class="image-tab active" data-tab="url" onclick="switchImageTab('url')">
+                                <i class="fas fa-link"></i> URL
+                            </button>
+                            <button type="button" class="image-tab" data-tab="upload" onclick="switchImageTab('upload')">
+                                <i class="fas fa-cloud-upload-alt"></i> Upload
+                            </button>
+                        </div>
+
+                        <!-- Tab: URL -->
+                        <div class="image-panel active" id="imagePanelUrl">
+                            <div class="url-input-group">
+                                <input type="url" id="prodImageUrl" placeholder="https://example.com/product-image.jpg">
+                                <button type="button" class="btn-preview" onclick="previewImage()">
+                                    <i class="fas fa-eye"></i> Preview
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tab: Upload -->
+                        <div class="image-panel" id="imagePanelUpload" style="display:none;">
+                            <div class="upload-area" id="uploadArea">
+                                <div class="upload-icon">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                </div>
+                                <p class="upload-text">Drag & drop your image here</p>
+                                <p class="upload-hint">or click to browse</p>
+                                <input type="file" id="imageFileInput" accept="image/*" style="display:none;">
+                            </div>
+                            <div class="upload-preview" id="uploadPreview" style="display:none;">
+                                <div class="upload-preview-container">
+                                    <img id="uploadPreviewImg" src="" alt="Preview">
+                                    <button type="button" class="btn-remove-upload" onclick="removeUpload()">
+                                        <i class="fas fa-times"></i> Remove
+                                    </button>
+                                    <div class="upload-file-info">
+                                        <span id="uploadFileName"></span>
+                                        <span id="uploadFileSize"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Image Preview -->
+                        <div class="image-preview-container" id="imagePreviewContainer" style="display:none;">
+                            <div class="preview-wrapper">
+                                <div class="preview-header">
+                                    <span><i class="fas fa-eye"></i> Preview</span>
+                                </div>
+                                <img id="productImagePreview" src="" alt="Product preview">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== SUBMIT ===== -->
+                    <button type="submit" class="btn-submit-product">
+                        <i class="fas fa-save"></i> Save Product
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== EDIT PRODUCT MODAL ===== -->
+    <div class="modal" id="editProductModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-edit"></i> Edit Product</h3>
+                <button class="close-modal" onclick="closeModal('editProductModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editProductForm">
+                    <input type="hidden" id="editProdId">
+                    <div class="form-group">
+                        <label>Product Name *</label>
+                        <input type="text" id="editProdName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="editProdDesc" rows="3"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Price (RM) *</label>
+                            <input type="number" id="editProdPrice" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Category</label>
+                            <select id="editProdCategory">
+                                <option value="Uniform">Uniform</option>
+                                <option value="Accessories">Accessories</option>
+                                <option value="Boots">Boots</option>
+                                <option value="Tshirt">T-Shirt</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Image URL</label>
+                        <input type="url" id="editProdImage" placeholder="https://example.com/image.jpg">
+                    </div>
+                    <button type="submit" class="btn-primary full-width">Update Product</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">
+        <span id="notificationMessage"></span>
+    </div>
+
+    <script src="/js/staff/products.js"></script>
+
+</body>
+</html>

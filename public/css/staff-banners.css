@@ -1,0 +1,151 @@
+/* ============================================
+   STAFF BANNER MANAGEMENT — Image Fixing Rules
+   ============================================ */
+
+/* ----- BANNER GRID ----- */
+.banner-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.banner-grid:empty + .banner-empty { display: block; }
+.banner-grid:has(.banner-card) ~ .banner-empty { display: none; }
+.banner-empty {
+  display: none;
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--gray-400);
+  background: var(--gray-50);
+  border-radius: var(--radius);
+  border: 2px dashed var(--gray-200);
+}
+.banner-empty i { font-size: 36px; margin-bottom: 10px; display: block; }
+.banner-empty p { font-size: 14px; margin: 0; }
+
+.banner-card {
+  position: relative;
+  background: var(--white);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-100);
+  transition: box-shadow 0.2s;
+}
+.banner-card:hover { box-shadow: var(--shadow); }
+
+/* ----- IMAGE FIXING RULES ----- */
+.banner-card-img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  background: var(--gray-100);
+}
+
+/* Catalog banner uses wider ratio */
+.banner-card.catalog .banner-card-img {
+  aspect-ratio: 21 / 9;
+}
+
+/* Category banner uses standard landscape */
+.banner-card.category .banner-card-img {
+  aspect-ratio: 16 / 9;
+}
+
+.banner-card-body {
+  padding: 10px 14px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.banner-card-url {
+  font-size: 11px;
+  color: var(--gray-500);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  margin-right: 8px;
+}
+
+.banner-card-url i { margin-right: 4px; }
+
+.btn-banner-remove {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: var(--red-soft);
+  color: var(--red);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.btn-banner-remove:hover { background: var(--red); color: var(--white); }
+
+/* ----- PREVIEW THUMB ----- */
+.banner-preview-thumb {
+  width: 100%;
+  max-height: 100px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gray-200);
+  display: block;
+}
+
+/* ----- UPLOAD ZONE ----- */
+.upload-zone {
+  position: relative;
+  border: 2px dashed var(--gray-300);
+  border-radius: var(--radius);
+  padding: 32px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  background: var(--gray-50);
+}
+.upload-zone:hover { border-color: var(--red-light); background: var(--red-soft); }
+.upload-zone i { font-size: 32px; color: var(--gray-300); margin-bottom: 8px; }
+.upload-zone p { font-size: 14px; margin: 0; color: var(--gray-500); }
+
+.upload-zone-sm {
+  position: relative;
+  border: 2px dashed var(--gray-300);
+  border-radius: var(--radius);
+  padding: 20px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  background: var(--gray-50);
+}
+.upload-zone-sm:hover { border-color: var(--red-light); background: var(--red-soft); }
+.upload-zone-sm i { font-size: 24px; color: var(--gray-300); margin-bottom: 6px; }
+.upload-zone-sm p { font-size: 13px; margin: 0; color: var(--gray-500); }
+
+.upload-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* ----- RESPONSIVE ----- */
+@media (max-width: 768px) {
+  .banner-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .upload-zone { padding: 24px 16px; }
+  .upload-zone-sm { padding: 16px 12px; }
+}
+
+@media (max-width: 480px) {
+  .banner-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .banner-card-img { aspect-ratio: 4 / 3; }
+}

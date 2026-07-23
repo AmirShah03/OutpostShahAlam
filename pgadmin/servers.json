@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Outpost DB",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "postgres",
+      "Username": "outpost_user",
+      "Password": "outpost_password",
+      "SSLMode": "prefer"
+    }
+  }
+}

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - Outpost Shah Alam</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+<div style="background:var(--red);color:white;text-align:center;padding:10px 16px;font-size:14px;font-weight:600;letter-spacing:0.3px;">
+    Welcome to Outpost Shah Alam E-Retail
+</div>
+
+<nav class="navbar navbar-expand-lg sticky-top bg-white border-bottom" id="mainNav">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2 flex-shrink-0 py-2" href="/" style="text-decoration:none;">
+            <div class="lh-1">
+                <div style="font-family:'Playfair Display',serif;font-weight:800;font-size:1.5rem;color:var(--red);letter-spacing:-0.5px;line-height:1.1;">Outpost</div>
+                <div style="font-size:0.65rem;color:var(--gray-400);letter-spacing:2.5px;text-transform:uppercase;margin-top:1px;">uniform</div>
+            </div>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <a href="/" class="btn btn-outline-dark btn-sm rounded-pill fw-semibold px-3">
+                <i class="fas fa-arrow-left me-1"></i> Back to Store
+            </a>
+            <span class="text-muted small d-none d-md-inline"><i class="fas fa-lock text-danger me-1"></i> Secure</span>
+        </div>
+    </div>
+</nav>
+
+<div class="page-container" style="padding:32px 0 60px;min-height:calc(100vh - 70px);">
+    <div class="container">
+        <div class="checkout-page">
+
+            <!-- Steps -->
+            <div class="checkout-steps">
+                <div class="checkout-step completed"><i class="fas fa-check-circle me-1"></i> Cart</div>
+                <div class="checkout-step active"><i class="fas fa-credit-card me-1"></i> Checkout</div>
+                <div class="checkout-step"><i class="fas fa-check-circle me-1"></i> Confirmation</div>
+            </div>
+
+            <div class="checkout-layout">
+
+                <!-- LEFT: Form -->
+                <div class="checkout-form-col">
+
+                    <!-- Shipping -->
+                    <div class="checkout-form-section">
+                        <h3><i class="fas fa-truck"></i> Shipping Address</h3>
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="checkoutName" placeholder="Enter your full name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" id="checkoutPhone" placeholder="Enter your phone number" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Address</label>
+                            <textarea id="checkoutAddress" rows="3" placeholder="Enter your shipping address" required></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Payment -->
+                    <div class="checkout-form-section">
+                        <h3><i class="fas fa-credit-card"></i> Payment Method</h3>
+                        <div class="payment-options">
+                            <div class="payment-option selected" onclick="selectPayment('card')">
+                                <input type="radio" name="paymentMethod" value="card" checked>
+                                <label><i class="fab fa-cc-visa"></i> <span>Card</span></label>
+                            </div>
+                            <div class="payment-option" onclick="selectPayment('fpx')">
+                                <input type="radio" name="paymentMethod" value="fpx">
+                                <label><i class="fas fa-university"></i> <span>Online Banking</span></label>
+                            </div>
+                        </div>
+
+                        <div id="cardPayment" class="payment-details">
+                            <div class="form-row">
+                                <div class="form-group" style="grid-column:1/-1;">
+                                    <label>Card Number</label>
+                                    <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Expiry</label>
+                                    <input type="text" id="cardExpiry" placeholder="MM/YY" maxlength="5">
+                                </div>
+                                <div class="form-group">
+                                    <label>CVV</label>
+                                    <input type="text" id="cardCvv" placeholder="123" maxlength="4">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="fpxPayment" class="payment-details" style="display:none;">
+                            <div class="form-group">
+                                <label>Select Your Bank</label>
+                                <select id="fpxSelect">
+                                    <option value="">-- Select Bank --</option>
+                                    <option value="maybank">Maybank2U</option>
+                                    <option value="cimb">CIMB Clicks</option>
+                                    <option value="public">Public Bank (PBe)</option>
+                                    <option value="rhb">RHB Now</option>
+                                    <option value="hongleong">Hong Leong Connect</option>
+                                    <option value="ambank">AmOnline</option>
+                                    <option value="bsn">BSN (myBSN)</option>
+                                    <option value="affin">Affin Bank</option>
+                                    <option value="islamic">Bank Islam (GoBiz)</option>
+                                </select>
+                            </div>
+                            <div class="bank-notice" style="display:flex;align-items:center;gap:10px;padding:12px;background:#e3f2fd;border-radius:var(--radius-sm);font-size:13px;color:#1565c0;margin-top:8px;">
+                                <i class="fas fa-shield-alt"></i>
+                                <p>Secure FPX payment via your internet banking.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Loyalty Points -->
+                    <div class="checkout-form-section" id="loyaltySection" style="display:none;">
+                        <h3><i class="fas fa-gem" style="color:var(--red);"></i> Loyalty Points</h3>
+                        <div class="checkout-loyalty">
+                            <div class="loyalty-summary">
+                                <div class="loyalty-balance-box">
+                                    <div class="loyalty-balance-label">Your Points Balance</div>
+                                    <div class="loyalty-balance-display" id="checkoutLoyaltyBalance">0</div>
+                                    <div class="loyalty-balance-value">= RM <span id="loyaltyBalanceValue">0.00</span></div>
+                                </div>
+                                <div class="loyalty-use-box">
+                                    <div class="loyalty-balance-label">Can Use For This Order</div>
+                                    <div class="loyalty-balance-display" id="loyaltyMaxPointsDisplay" style="color:#16a34a;">0</div>
+                                    <div class="loyalty-balance-value">= RM <span id="loyaltyMaxValue">0.00</span> (max 20%)</div>
+                                </div>
+                            </div>
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--gray-100);">
+                                <div style="font-size:12px;color:var(--gray-500);">Enter points to use:</div>
+                                <div style="display:flex;gap:4px;align-items:center;">
+                                    <input type="number" id="loyaltyPointsInput" min="0" value="0" placeholder="0" style="width:100px;" oninput="previewLoyaltyDiscount()">
+                                    <button class="apply-btn" onclick="applyLoyaltyPoints()">Apply</button>
+                                </div>
+                            </div>
+                            <div id="loyaltyPreviewDiscount" style="display:none;margin-top:6px;text-align:right;font-size:13px;color:#16a34a;font-weight:600;">
+                                <i class="fas fa-minus-circle me-1"></i> You save: RM <span id="loyaltyPreviewAmount">0.00</span>
+                            </div>
+                            <div id="loyaltyAppliedInfo" style="display:none;margin-top:10px;padding:8px 12px;background:#dcfce7;border-radius:var(--radius-sm);font-size:13px;color:#166534;">
+                                <i class="fas fa-check-circle me-1"></i> <span id="loyaltyAppliedText"></span>
+                                <button class="apply-btn" onclick="removeLoyaltyPoints()" style="margin-left:8px;background:#dc2626;">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Place Order -->
+                    <button class="btn-primary full-width btn-large" onclick="placeOrder()" id="placeOrderBtn" style="border:none;cursor:pointer;">
+                        <i class="fas fa-lock me-1"></i> Place Order Now
+                    </button>
+                    <p style="text-align:center;font-size:12px;color:var(--gray-400);margin-top:10px;">
+                        By placing this order, you agree to our Terms &amp; Conditions.
+                    </p>
+                </div>
+
+                <!-- RIGHT: Order Summary -->
+                <div class="checkout-summary-col">
+                    <div class="checkout-summary-card">
+                        <h3><i class="fas fa-receipt"></i> Order Summary</h3>
+                        <div id="checkoutItems"></div>
+                        <div class="checkout-item">
+                            <span class="item-label">Subtotal</span>
+                            <span class="item-value" id="checkoutSubtotal">RM 0.00</span>
+                        </div>
+                        <div class="checkout-item">
+                            <span class="item-label">Delivery Charge</span>
+                            <span class="item-value" id="checkoutDelivery">RM 10.00</span>
+                        </div>
+                        <div class="checkout-item">
+                            <span class="item-label">Tax (6%)</span>
+                            <span class="item-value" id="checkoutTax">RM 0.00</span>
+                        </div>
+                        <div class="checkout-item" id="loyaltyDiscountRow" style="display:none;">
+                            <span class="item-label loyalty-discount-row">Loyalty Discount</span>
+                            <span class="item-value loyalty-discount-row" id="checkoutLoyaltyDiscount">-RM 0.00</span>
+                        </div>
+                        <div class="checkout-total-row">
+                            <span>Total</span>
+                            <span id="checkoutTotal">RM 0.00</span>
+                        </div>
+
+                        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--gray-100);">
+                            <div style="display:flex;align-items:center;gap:8px;color:var(--gray-500);font-size:13px;margin-bottom:8px;">
+                                <i class="fas fa-shield-alt" style="color:var(--red);"></i>
+                                <span>SSL encrypted payment</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:8px;color:var(--gray-500);font-size:13px;">
+                                <i class="fas fa-undo" style="color:var(--red);"></i>
+                                <span>Easy returns within 14 days</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="notification" id="notification">
+    <span id="notificationMessage"></span>
+</div>
+
+<script src="/js/checkout.js"></script>
+
+</body>
+</html>
