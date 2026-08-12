@@ -108,7 +108,7 @@ function renderCart() {
     }
 
     let html = `
-        <div style="display:grid;grid-template-columns: 2fr 1fr;gap:32px;align-items:start;">
+        <div class="cart-layout">
             <div class="cart-items-wrapper">
     `;
 
@@ -122,56 +122,48 @@ function renderCart() {
         const itemSubtotal = item.price * item.quantity;
         const checked = selectedCartItems.has(index) ? 'checked' : '';
         html += `
-            <div class="cart-item-card" style="display:flex;align-items:center;background:white;padding:16px 20px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06);margin-bottom:12px;">
+            <div class="cart-item-card">
                 <input type="checkbox" class="cart-select-checkbox" ${checked} onchange="toggleCartItem(${index}, this.checked)">
-                <div class="item-image" style="width:72px;height:72px;border-radius:8px;overflow:hidden;background:#f1f2f6;display:flex;align-items:center;justify-content:center;margin-right:16px;flex-shrink:0;">
-                    ${item.image_url ? `<img src="${item.image_url}" alt="${escapeHtml(item.name)}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fas fa-tshirt" style="font-size:32px;color:#b2bec3;"></i>`}
+                <div class="item-image">
+                    ${item.image_url ? `<img src="${item.image_url}" alt="${escapeHtml(item.name)}">` : `<i class="fas fa-tshirt" style="font-size:32px;color:var(--gray-300);"></i>`}
                 </div>
-                <div class="item-details" style="flex:1;">
-                    <h4 style="margin:0 0 2px 0;font-size:15px;color:#2d3436;">${escapeHtml(item.name)}</h4>
-                    <p style="margin:0;color:#0984e3;font-weight:600;font-size:14px;">RM ${item.price.toFixed(2)}</p>
+                <div class="item-details">
+                    <h4>${escapeHtml(item.name)}</h4>
+                    <p class="item-price">RM ${item.price.toFixed(2)}</p>
                 </div>
-                <div class="item-quantity" style="display:flex;align-items:center;gap:8px;margin:0 16px;">
-                    <button onclick="updateCartQuantity(${index}, -1)" style="width:30px;height:30px;border:1px solid #dfe6e9;background:white;border-radius:50%;cursor:pointer;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;color:#636e72;">-</button>
-                    <span style="font-weight:700;font-size:15px;min-width:20px;text-align:center;">${item.quantity}</span>
-                    <button onclick="updateCartQuantity(${index}, 1)" style="width:30px;height:30px;border:1px solid #dfe6e9;background:white;border-radius:50%;cursor:pointer;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;color:#636e72;">+</button>
+                <div class="item-quantity">
+                    <button class="qty-btn" onclick="updateCartQuantity(${index}, -1)">-</button>
+                    <span style="font-weight:800;font-size:15px;min-width:20px;text-align:center;">${item.quantity}</span>
+                    <button class="qty-btn" onclick="updateCartQuantity(${index}, 1)">+</button>
                 </div>
-                <div class="item-subtotal" style="font-weight:600;font-size:15px;color:#2d3436;min-width:80px;text-align:right;margin-right:16px;">
-                    RM ${itemSubtotal.toFixed(2)}
-                </div>
-                <button onclick="removeItemFromCart(${index})" title="Remove item" style="background:none;border:none;color:#e17055;cursor:pointer;font-size:16px;padding:6px;border-radius:50%;">
-                    <i class="fas fa-trash-alt"></i>
-                </button>
+                <div class="item-subtotal">RM ${itemSubtotal.toFixed(2)}</div>
+                <button class="btn-remove-item" onclick="removeItemFromCart(${index})"><i class="fas fa-trash-alt"></i></button>
             </div>
         `;
     });
 
     html += `
             </div>
-            <div class="cart-summary-box" style="background:white;padding:24px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06);position:sticky;top:20px;border:1px solid #f1f2f6;">
-                <h3 style="margin:0 0 16px 0;font-size:16px;color:#2d3436;padding-bottom:12px;border-bottom:1px solid #f1f2f6;">Summary</h3>
-                
-                <div style="display:flex;justify-content:space-between;margin-bottom:12px;color:#636e72;">
+            <div class="cart-summary-box">
+                <h3>Summary</h3>
+                <div class="summary-row">
                     <span>Subtotal (${selectedCartItems.size} items)</span>
-                    <span style="font-weight:600;color:#2d3436;">RM ${selectedSubtotal.toFixed(2)}</span>
+                    <b>RM ${selectedSubtotal.toFixed(2)}</b>
                 </div>
-                <div style="display:flex;justify-content:space-between;margin-bottom:16px;color:#636e72;">
+                <div class="summary-row">
                     <span>Delivery Charge</span>
-                    <span style="font-weight:600;color:#2d3436;">RM ${deliveryFee.toFixed(2)}</span>
+                    <b>RM ${deliveryFee.toFixed(2)}</b>
                 </div>
-                
-                <div style="display:flex;justify-content:space-between;padding-top:16px;border-top:2px dashed #dfe6e9;margin-bottom:24px;font-size:18px;font-weight:800;color:#d32f2f;">
-                    <span>Total</span>
+                <div class="summary-total">
+                    <span>Total<span class="sub-label">Incl. delivery</span></span>
                     <span>RM ${total.toFixed(2)}</span>
                 </div>
-
                 <button class="btn-primary full-width btn-large" onclick="proceedToCheckout()" style="border:none;cursor:pointer;" ${!hasSelected ? 'disabled' : ''}>
                     Proceed to Checkout <i class="fas fa-arrow-right"></i>
                 </button>
-
                 <div style="text-align:center;margin-top:16px;">
-                    <a href="/" style="color:#636e72;text-decoration:none;font-size:14px;font-weight:500;">
-                        <i class="fas fa-arrow-left" style="margin-right:4px;"></i> Continue Shopping
+                    <a href="/" style="color:var(--gray-500);text-decoration:none;font-size:13px;font-weight:700;letter-spacing:0.5px;">
+                        <i class="fas fa-arrow-left"></i> Continue Shopping
                     </a>
                 </div>
             </div>

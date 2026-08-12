@@ -13,47 +13,35 @@
 </head>
 <body>
 
-<!-- ===== BOOTSTRAP 5 NAVBAR ===== -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top py-2">
+<!-- ===== NAVBAR ===== -->
+<nav class="staff-nav">
     <div class="container">
-        <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/staff/dashboard.html">
-            <i class="fas fa-store" style="color:var(--red);"></i>
-            <span style="letter-spacing:1px;">OUTPOST</span>
-            <span class="badge bg-danger rounded-pill fs-6" style="font-size:9px!important;letter-spacing:1px;">STAFF</span>
-        </a>
-
-        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#staffNav">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="staffNav">
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                <li class="nav-item"><a class="nav-link" href="/staff/dashboard.html"><i class="fas fa-home me-1"></i>Dashboard</a></li>
-                <li class="nav-item"><a class="nav-link" href="/staff/orders.html"><i class="fas fa-list-ul me-1"></i>Orders</a></li>
-                <li class="nav-item"><a class="nav-link" href="/staff/products.html"><i class="fas fa-box me-1"></i>Products</a></li>
-                <li class="nav-item"><a class="nav-link active" href="/staff/banners.html"><i class="fas fa-images me-1"></i>Banners</a></li>
-                <li class="nav-item"><a class="nav-link" href="/staff/cancellations.html"><i class="fas fa-times-circle me-1"></i>Cancellations</a></li>
-                <li class="nav-item"><a class="nav-link" href="/staff/shipments.html"><i class="fas fa-truck me-1"></i>Shipments</a></li>
-                <li class="nav-item"><a class="nav-link" href="/staff/reports.html"><i class="fas fa-chart-line me-1"></i>Reports</a></li>
-            </ul>
-
-            <div class="d-flex align-items-center gap-3">
-                <a href="/" class="text-white-50 text-decoration-none small" target="_blank"><i class="fas fa-external-link-alt me-1"></i>Storefront</a>
-                <button class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="logout()"><i class="fas fa-sign-out-alt me-1"></i>Logout</button>
-            </div>
+        <div class="nav-brand">
+            <span>OUTPOST</span>
+            <span class="brand-sub">STAFF</span>
+        </div>
+        <div class="nav-links">
+            <a href="/staff/dashboard.html"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="/staff/orders.html"><i class="fas fa-list-ul"></i> Orders</a>
+            <a href="/staff/products.html"><i class="fas fa-box"></i> Products</a>
+            <a href="/staff/banners.html" class="active"><i class="fas fa-images"></i> Banners</a>
+            <a href="/staff/cancellations.html"><i class="fas fa-times-circle"></i> Cancellations</a>
+            <a href="/staff/shipments.html"><i class="fas fa-truck"></i> Shipments</a>
+            <a href="/staff/reports.html"><i class="fas fa-chart-line"></i> Reports</a>
+        </div>
+        <div class="nav-actions">
+            <a href="/" class="back-store"><i class="fas fa-store"></i> Store</a>
+            <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
         </div>
     </div>
 </nav>
 
 <!-- ===== PAGE HEADER ===== -->
-<div class="bg-white border-bottom py-3">
-    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <div>
-            <h1 class="fs-3 fw-bold mb-0"><i class="fas fa-images text-danger me-2"></i>Banner Management</h1>
-            <p class="text-muted small mb-0 mt-1">Upload and manage images across your storefront — hero carousel, catalog promos, and category banners.</p>
-        </div>
-        <div class="d-flex gap-2">
-            <span class="badge bg-danger rounded-pill px-3 py-2" id="totalBannerCount">0 total</span>
+<div class="page-header">
+    <div class="container">
+        <h1><i class="fas fa-images"></i> Banner Management</h1>
+        <div class="page-filters">
+            <span class="count-badge" id="totalBannerCount">0 total</span>
         </div>
     </div>
 </div>

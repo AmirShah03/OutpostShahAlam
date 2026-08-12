@@ -195,7 +195,7 @@ function drawRevenueTrend(canvas, data) {
     const values = data.map(d => d.revenue);
     chartInstances.chartTrend = new Chart(canvas, {
         type: 'line',
-        data: { labels, datasets: [{ label: 'Revenue (RM)', data: values, borderColor: '#d32f2f', backgroundColor: 'rgba(211,47,47,0.08)', fill: true, tension: 0.3, pointRadius: 3 }] },
+        data: { labels, datasets: [{ label: 'Revenue (RM)', data: values, borderColor: '#d5002a', backgroundColor: 'rgba(213,0,42,0.08)', fill: true, tension: 0.3, pointRadius: 3 }] },
         options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => 'RM ' + v } } } }
     });
 }
@@ -203,7 +203,7 @@ function drawRevenueTrend(canvas, data) {
 function drawTopProducts(canvas, data) {
     const labels = data.map(d => d.name);
     const values = data.map(d => d.quantity);
-    const colors = ['#d32f2f','#e17055','#fdcb6e','#00b894','#6c5ce7','#0984e3','#00cec9','#fd79a8','#636e72','#2d3436'];
+    const colors = ['#d5002a','#e17055','#fdcb6e','#00b894','#6c5ce7','#0984e3','#00cec9','#fd79a8','#636e72','#2d3436'];
     chartInstances.chartTopProducts = new Chart(canvas, {
         type: 'bar',
         data: { labels, datasets: [{ label: 'Sold', data: values, backgroundColor: colors.slice(0, labels.length) }] },
@@ -214,7 +214,7 @@ function drawTopProducts(canvas, data) {
 function drawCategoryPie(canvas, data) {
     const labels = data.map(d => d.name);
     const values = data.map(d => d.stock);
-    const colors = ['#d32f2f','#0984e3','#00b894','#fdcb6e','#6c5ce7','#e17055'];
+    const colors = ['#d5002a','#0984e3','#00b894','#fdcb6e','#6c5ce7','#e17055'];
     chartInstances.chartCategory = new Chart(canvas, {
         type: 'pie',
         data: { labels, datasets: [{ data: values, backgroundColor: colors.slice(0, labels.length) }] },
@@ -237,7 +237,7 @@ function drawStatusBar(canvas, data) {
     const counts = data.map(d => d.count);
     chartInstances.chartStatus = new Chart(canvas, {
         type: 'bar',
-        data: { labels, datasets: [{ label: 'Orders', data: counts, backgroundColor: '#d32f2f' }] },
+        data: { labels, datasets: [{ label: 'Orders', data: counts, backgroundColor: '#d5002a' }] },
         options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
     });
 }
@@ -323,7 +323,7 @@ function printReport() {
         .meta{color:#888;font-size:13px;margin-bottom:24px;}
         .kpis{display:flex;gap:20px;margin-bottom:24px;}
         .kpi{border:1px solid #ddd;border-radius:8px;padding:16px 24px;text-align:center;flex:1;}
-        .kpi .v{font-size:24px;font-weight:700;color:#d32f2f;}
+        .kpi .v{font-size:24px;font-weight:700;color:#d5002a;}
         .kpi .l{font-size:12px;color:#888;margin-top:4px;}
         table{width:100%;border-collapse:collapse;font-size:13px;}
         th{background:#f5f5f5;padding:10px 14px;text-align:left;border-bottom:2px solid #ddd;}

@@ -167,9 +167,12 @@ async function loadCategoryBanners() {
             const images = catImages[cat.key] || [];
             const imgUrl = images.length > 0 ? images[0] : null;
             if (!imgUrl) return '';
-            return `<div class="category-card" onclick="filterByCategory('${cat.key}');document.getElementById('catalogSection').scrollIntoView({behavior:'smooth'})" style="padding:0;overflow:hidden;">
-                <img src="${imgUrl}" alt="${cat.label}" loading="lazy" style="width:100%;height:140px;object-fit:contain;display:block;background:var(--gray-100);">
-                <div style="padding:12px;font-weight:600;font-size:14px;color:var(--gray-800);">${cat.label}</div>
+            return `<div class="category-card" onclick="filterByCategory('${cat.key}');document.getElementById('catalogSection').scrollIntoView({behavior:'smooth'})">
+                <img src="${imgUrl}" alt="${cat.label}" loading="lazy">
+                <div class="category-label">
+                    <span>${cat.label}</span>
+                    <i class="fas fa-arrow-right"></i>
+                </div>
             </div>`;
         }).filter(Boolean).join('');
 
@@ -322,6 +325,12 @@ function renderProducts(productList) {
         return `<div class="product-card">
             <div class="product-image">
                 ${product.image_url ? `<img src="${product.image_url}" alt="${escapeHtml(product.name)}" loading="lazy">` : `<i class="fas fa-tshirt"></i>`}
+                <div class="product-actions">
+                    <button class="add-to-cart-btn" onclick="openSizeModal('${product.id}')" ${!inStock ? 'disabled' : ''} title="Add to Cart">
+                        ${inStock ? '<i class="fas fa-shopping-bag"></i>' : '<i class="fas fa-times"></i>'}
+                    </button>
+                    ${inStock ? `<button class="btn-buy-now" onclick="buyNow('${product.id}')">Buy Now</button>` : ''}
+                </div>
             </div>
             <div class="product-info">
                 <h3 class="product-name">${escapeHtml(product.name)}</h3>
@@ -329,12 +338,6 @@ function renderProducts(productList) {
                 <div class="product-meta">
                     <span class="product-price">RM ${parseFloat(product.price).toFixed(2)}</span>
                     <span class="product-stock ${!inStock ? 'out-of-stock' : ''}">${inStock ? 'In Stock' : 'Out of Stock'}</span>
-                </div>
-                <div style="display:flex;gap:6px;width:100%;align-items:center;">
-                    <button class="add-to-cart-btn" onclick="openSizeModal('${product.id}')" ${!inStock ? 'disabled' : ''} title="Add to Cart">
-                        ${inStock ? '<i class="fas fa-shopping-bag"></i>' : '<i class="fas fa-times"></i>'}
-                    </button>
-                    ${inStock ? `<button class="btn-buy-now" onclick="buyNow('${product.id}')">Buy Now</button>` : ''}
                 </div>
             </div>
         </div>`;
@@ -560,7 +563,7 @@ function renderCart() {
         return;
     }
 
-    let html = `<div style="display:grid;grid-template-columns: 2fr 1fr;gap:32px;align-items:start;"><div class="cart-items-wrapper">`;
+    let html = `<div class="cart-layout"><div class="cart-items-wrapper">`;
 
     html += `<div class="cart-select-all">
         <input type="checkbox" ${allSelected ? 'checked' : ''} onchange="toggleSelectAll(this.checked)">
@@ -582,7 +585,7 @@ function renderCart() {
             </div>
             <div class="item-quantity">
                 <button class="qty-btn" onclick="updateCartQuantity(${index}, -1)">-</button>
-                <span style="font-weight:700;font-size:15px;min-width:20px;text-align:center;">${item.quantity}</span>
+                <span style="font-weight:800;font-size:15px;min-width:20px;text-align:center;">${item.quantity}</span>
                 <button class="qty-btn" onclick="updateCartQuantity(${index}, 1)">+</button>
             </div>
             <div class="item-subtotal">RM ${itemSubtotal.toFixed(2)}</div>
@@ -592,20 +595,21 @@ function renderCart() {
 
     html += `</div><div class="cart-summary-box">
         <h3>Summary</h3>
-        <div style="display:flex;justify-content:space-between;margin-bottom:12px;color:var(--gray-600);">
-            <span>Subtotal (${selectedCartItems.size} items)</span><span style="font-weight:600;color:var(--gray-900);">RM ${selectedSubtotal.toFixed(2)}</span>
+        <div class="summary-row">
+            <span>Subtotal (${selectedCartItems.size} items)</span><b>RM ${selectedSubtotal.toFixed(2)}</b>
         </div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:16px;color:var(--gray-600);">
-            <span>Delivery Charge</span><span style="font-weight:600;color:var(--gray-900);">RM ${deliveryFee.toFixed(2)}</span>
+        <div class="summary-row">
+            <span>Delivery Charge</span><b>RM ${deliveryFee.toFixed(2)}</b>
         </div>
-        <div style="display:flex;justify-content:space-between;padding-top:16px;border-top:2px dashed var(--gray-200);margin-bottom:24px;font-size:18px;font-weight:800;color:var(--red);">
-            <span>Total</span><span>RM ${total.toFixed(2)}</span>
+        <div class="summary-total">
+            <span>Total<span class="sub-label">Incl. delivery</span></span>
+            <span>RM ${total.toFixed(2)}</span>
         </div>
         <button class="btn-primary full-width btn-large" onclick="proceedToCheckout()" style="border:none;cursor:pointer;" ${!hasSelected ? 'disabled' : ''}>
             Proceed to Checkout <i class="fas fa-arrow-right"></i>
         </button>
         <div style="text-align:center;margin-top:14px;">
-            <a href="#" onclick="switchPage('catalog');return false;" style="color:var(--gray-500);text-decoration:none;font-size:14px;font-weight:500;">
+            <a href="#" onclick="switchPage('catalog');return false;" style="color:var(--gray-500);text-decoration:none;font-size:13px;font-weight:700;letter-spacing:0.5px;">
                 <i class="fas fa-arrow-left"></i> Continue Shopping
             </a>
         </div>

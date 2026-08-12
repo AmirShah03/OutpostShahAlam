@@ -1,7 +1,191 @@
+# ============================
+# DEPENDENCIES
+# ============================
 node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ============================
+# ENVIRONMENT VARIABLES
+# ============================
 .env
+.env.local
+.env.*.local
+.env.production
+.env.development
+.env.test
+
+# ============================
+# LOGS
+# ============================
 logs/
-uploads/
 *.log
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# ============================
+# DATABASE
+# ============================
 *.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.sqlite-journal
+pgadmin/
+postgres-data/
+data/
+
+# ============================
+# UPLOADS / MEDIA
+# ============================
+uploads/
+media/
+storage/
+*.tmp
+*.temp
+temp/
+
+# ============================
+# OS FILES
+# ============================
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ============================
+# IDE / EDITOR
+# ============================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.workspace
+.classpath
+.project
+.settings/
+*.iml
+*.iws
+*.ipr
+out/
+.vscode-test/
+
+# ============================
+# BUILD / DIST
+# ============================
+dist/
+build/
+out/
+.next/
+.nuxt/
+.cache/
+*.tsbuildinfo
+.eslintcache
+coverage/
+.nyc_output/
+
+# ============================
+# DOCKER
+# ============================
+docker-compose.override.yml
+.dockerignore
+*.pid
+*.pid.lock
+
+# ============================
+# MISC
+# ============================
+.agents/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.pem
+secrets/
+.ftpconfig
+.ssh/
+.env.backup
+*.backup
+*.bak
+*.old
+*.orig
+*.rej
+*.patch
+*.diff
+*.tmp
+*.temp
+*.cache
+*.tar.gz
+*.zip
+*.rar
+*.7z
+
+# ============================
+# TESTING
+# ============================
+coverage/
+.nyc_output/
+test-results/
+e2e-results/
+junit.xml
+*.test.js
+*.spec.js
+__mocks__/
+__tests__/
+
+# ============================
+# NPM / YARN / PNPM
+# ============================
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+.npm
+.yarn/
+.yarnrc
+.yarnrc.yml
+.yarncache
+.yarnbuild
+.yarninstall
+.pnp/
+.pnp.js
+.pnp.*
+.cache/
+
+# ============================
+# DEPLOYMENT / CI/CD
+# ============================
+.vercel/
+.netlify/
+.heroku/
+.elasticbeanstalk/
+.aws/
+.github/
+.gitlab/
+.azure/
+.circleci/
+.travis.yml
+.gitlab-ci.yml
+.github/workflows/
+bitbucket-pipelines.yml
+
+# ============================
+# PROJECT SPECIFIC - OutpostSystem
+# ============================
+.agents/
+pgadmin/
+uploads/
+logs/
+*.sqlite
+*.log
