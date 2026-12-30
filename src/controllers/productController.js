@@ -1,5 +1,21 @@
 const { Op } = require('sequelize');
 const { Product, ProductSize } = require('../models');
+const { sequelize } = require('../config/database');
+
+// Accept the different size payload shapes used by the staff UI / older clients
+const normalizeSizeInput = (s = {}) => {
+    const rawStock = s.stock !== undefined ? s.stock : (s.stock_quantity !== undefined ? s.stock_quantity : s.stockQuantity);
+    const rawAdj = s.priceAdj !== undefined ? s.priceAdj : (s.price_adjustment !== undefined ? s.price_adjustment : s.priceAdjustment);
+    const stock = parseInt(rawStock, 10);
+    const priceAdj = parseFloat(rawAdj);
+
+    return {
+        id: s.id,
+        size: String(s.size || 'One Size').trim(),
+        stock: isNaN(stock) || stock < 0 ? 0 : stock,
+        priceAdj: isNaN(priceAdj) ? 0 : priceAdj
+    };
+};
 
 exports.browseItems = async (req, res) => {
     try {
@@ -130,39 +146,89 @@ exports.updateProduct = async (req, res) => {
         const { id } = req.params;
         const { name, description, price, category, color, image_url, is_active, stock_quantity, stock, sizes } = req.body;
 
-        const product = await Product.findByPk(id, {
-            include: [{ model: ProductSize, as: 'sizes' }]
-        });
+        const product = await Product.findByPk(id);
         if (!product) return res.status(404).json({ message: 'Product not found' });
 
-        let totalStock = product.stock_quantity;
+        // sizes[] is sent by the staff edit form (including size ids for existing rows)
+        let processedSizes = null;
+        if (Array.isArray(sizes)) {
+            if (sizes.length === 0) {
+                return res.status(400).json({ message: 'At least one size is required' });
+            }
+            processedSizes = sizes.map(normalizeSizeInput);
+            const seen = new Set();
+            for (const s of processedSizes) {
+                if (seen.has(s.size)) {
+                    return res.status(400).json({ message: `Duplicate size "${s.size}" is not allowed` });
+                }
+                seen.add(s.size);
+            }
+        }
 
-        if (Array.isArray(sizes) && sizes.length > 0) {
-            totalStock = 0;
-            await ProductSize.destroy({ where: { product_id: id } });
-            for (const s of sizes) {
-                const sStock = parseInt(s.stock !== undefined ? s.stock : (s.stock_quantity !== undefined ? s.stock_quantity : s.stockQuantity), 10) || 0;
-                totalStock += sStock;
-                await ProductSize.create({
-                    product_id: id,
-                    size: s.size || 'One Size',
-                    stock_quantity: sStock,
-                    price_adjustment: parseFloat(s.priceAdj !== undefined ? s.priceAdj : (s.price_adjustment !== undefined ? s.price_adjustment : s.priceAdjustment)) || 0
+        // Do not silently delete a size that is holding reserved stock
+        if (processedSizes) {
+            const existingSizes = await ProductSize.findAll({ where: { product_id: id } });
+            const keptIds = new Set(processedSizes.filter(s => s.id).map(s => s.id));
+            const reservedRemoval = existingSizes.find(s =>
+                !keptIds.has(s.id) && (parseInt(s.reserved_stock, 10) || 0) > 0
+            );
+            if (reservedRemoval) {
+                return res.status(400).json({
+                    message: `Cannot remove size "${reservedRemoval.size}" while ${reservedRemoval.reserved_stock} unit(s) are reserved`
                 });
             }
+        }
+
+        let totalStock = product.stock_quantity;
+        if (processedSizes) {
+            totalStock = processedSizes.reduce((sum, s) => sum + s.stock, 0);
         } else if (stock_quantity !== undefined || stock !== undefined) {
             totalStock = parseInt(stock_quantity !== undefined ? stock_quantity : stock, 10) || 0;
         }
 
-        await product.update({
-            name: name || product.name,
-            description: description !== undefined ? description : product.description,
-            price: price || product.price,
-            category: category !== undefined ? category : product.category,
-            color: color !== undefined ? color : product.color,
-            image_url: image_url !== undefined ? image_url : product.image_url,
-            is_active: is_active !== undefined ? is_active : product.is_active,
-            stock_quantity: totalStock
+        await sequelize.transaction(async (t) => {
+            await product.update({
+                name: name || product.name,
+                description: description !== undefined ? description : product.description,
+                price: price || product.price,
+                category: category !== undefined ? category : product.category,
+                color: color !== undefined ? color : product.color,
+                image_url: image_url !== undefined ? image_url : product.image_url,
+                is_active: is_active !== undefined ? is_active : product.is_active,
+                stock_quantity: totalStock
+            }, { transaction: t });
+
+            if (processedSizes) {
+                const existing = await ProductSize.findAll({ where: { product_id: id }, transaction: t });
+                const existingById = new Map(existing.map(s => [s.id, s]));
+                const keptIds = new Set();
+
+                for (const s of processedSizes) {
+                    const current = s.id ? existingById.get(s.id) : null;
+                    if (current) {
+                        keptIds.add(current.id);
+                        await current.update({
+                            size: s.size,
+                            stock_quantity: s.stock,
+                            price_adjustment: s.priceAdj
+                        }, { transaction: t });
+                    } else {
+                        await ProductSize.create({
+                            product_id: id,
+                            size: s.size,
+                            stock_quantity: s.stock,
+                            price_adjustment: s.priceAdj
+                        }, { transaction: t });
+                    }
+                }
+
+                // Remove size rows the admin deleted from the form
+                for (const old of existing) {
+                    if (!keptIds.has(old.id)) {
+                        await old.destroy({ transaction: t });
+                    }
+                }
+            }
         });
 
         const updatedProduct = await Product.findByPk(id, {

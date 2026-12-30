@@ -1,6 +1,8 @@
 const { sequelize } = require('../config/database');
 const { Op } = require('sequelize');
 const { Order, OrderItem, Product, ProductSize, Cart, CartItem, User, LoyaltyPoint, LoyaltyTransaction, Shipment, CancellationRequest } = require('../models');
+const stockService = require('../services/stockService');
+const loyaltyService = require('../services/loyaltyService');
 
 // ===== PLACE ORDER =====
 exports.placeOrder = async (req, res, next) => {
@@ -8,7 +10,6 @@ exports.placeOrder = async (req, res, next) => {
     
     try {
         const { 
-            shipping_address, 
             phone_number, 
             payment_method,
             use_loyalty_points = 0,
@@ -38,6 +39,15 @@ exports.placeOrder = async (req, res, next) => {
             await t.rollback();
             return res.status(400).json({ message: 'Cart is empty' });
         }
+
+        // Delivery address must be saved in the customer's profile first.
+        const customer = await User.findByPk(userId, { transaction: t });
+        if (!customer || !customer.address || !String(customer.address).trim()) {
+            await t.rollback();
+            return res.status(400).json({
+                message: 'Please add your delivery address in your profile before placing an order'
+            });
+        }
         
         // Filter to selected items if cart_item_ids provided
         let itemsToCheckout = cart.items;
@@ -55,10 +65,20 @@ exports.placeOrder = async (req, res, next) => {
         for (const item of itemsToCheckout) {
             const product = item.product;
             
-            if (product.stock_quantity < item.quantity) {
+            // Check stock for the selected size (fallback to product stock if no size)
+            let availableStock = parseInt(product.stock_quantity, 10) || 0;
+            if (item.size) {
+                const sizeRow = await ProductSize.findOne({
+                    where: { product_id: product.id, size: item.size },
+                    transaction: t
+                });
+                availableStock = sizeRow ? (parseInt(sizeRow.stock_quantity, 10) || 0) : 0;
+            }
+
+            if (availableStock < item.quantity) {
                 await t.rollback();
                 return res.status(400).json({ 
-                    message: `Insufficient stock for ${product.name}` 
+                    message: `Insufficient stock for ${product.name}${item.size ? ` (size ${item.size})` : ''}`
                 });
             }
             
@@ -76,37 +96,42 @@ exports.placeOrder = async (req, res, next) => {
             });
         }
         
+        // Customer paid -> temporarily deduct stock and hold it as reserved
+        await stockService.reserveStock(orderItems, t);
+
+        const tax = subtotal * 0.06;
+        const deliveryCharge = 10;
+        const rawTotal = subtotal + tax + deliveryCharge;
+
         let loyaltyDiscount = 0;
-        const loyaltyPoints = await LoyaltyPoint.findOne({ 
+        let pointsUsed = 0;
+        const [loyaltyPoints] = await LoyaltyPoint.findOrCreate({
             where: { user_id: userId },
+            defaults: { balance: 0, total_earned: 0, total_used: 0 },
             transaction: t
         });
-        
+
         if (use_loyalty_points > 0 && loyaltyPoints) {
             if (loyaltyPoints.balance < use_loyalty_points) {
                 await t.rollback();
                 return res.status(400).json({ message: 'Insufficient loyalty points' });
             }
-            
-            // Max 20% of total (subtotal + tax + delivery) can be claimed
-            const maxDiscount = (subtotal + (subtotal * 0.06) + 10) * 0.20;
+
+            // Up to 20% of the final checkout price (1 point = RM0.10), capped at subtotal
+            const maxDiscount = Math.min(rawTotal * 0.20, subtotal);
             const maxPoints = Math.floor(maxDiscount / 0.10);
-            const pointsToUse = Math.min(use_loyalty_points, maxPoints);
-            
+            const pointsToUse = Math.min(parseInt(use_loyalty_points, 10) || 0, maxPoints);
+
             if (pointsToUse <= 0) {
                 await t.rollback();
                 return res.status(400).json({ message: 'Loyalty points discount cannot be applied - minimum purchase requirements not met' });
             }
-            
+
+            pointsUsed = pointsToUse;
             loyaltyDiscount = pointsToUse * 0.10;
-            if (loyaltyDiscount > subtotal) {
-                loyaltyDiscount = subtotal;
-            }
         }
-        
-        const tax = subtotal * 0.06;
-        const deliveryCharge = 10;
-        const totalAmount = subtotal + tax + deliveryCharge - loyaltyDiscount;
+
+        const totalAmount = rawTotal - loyaltyDiscount;
         
         const order = await Order.create({
             user_id: userId,
@@ -116,11 +141,12 @@ exports.placeOrder = async (req, res, next) => {
             delivery_charge: deliveryCharge,
             loyalty_discount: loyaltyDiscount,
             payment_method: payment_method,
-            shipping_address: shipping_address,
+            shipping_address: customer.address,
             phone_number: phone_number,
             notes: notes,
             status: 'pending_verification',
-            payment_status: 'pending'
+            payment_status: 'pending',
+            stock_reserved: true
         }, { transaction: t });
         
         for (const item of orderItems) {
@@ -136,16 +162,15 @@ exports.placeOrder = async (req, res, next) => {
             transaction: t
         });
         
-        if (loyaltyDiscount > 0) {
-            const pointsUsed = Math.round(loyaltyDiscount / 0.10);
+        if (pointsUsed > 0) {
             await LoyaltyPoint.update(
-                { 
+                {
                     balance: loyaltyPoints.balance - pointsUsed,
                     total_used: loyaltyPoints.total_used + pointsUsed
                 },
                 { where: { id: loyaltyPoints.id }, transaction: t }
             );
-            
+
             await LoyaltyTransaction.create({
                 user_id: userId,
                 order_id: order.id,
@@ -181,17 +206,55 @@ exports.placeOrder = async (req, res, next) => {
 // ===== GET ORDERS =====
 exports.getOrders = async (req, res, next) => {
     try {
-        const { status, page = 1, limit = 20 } = req.query;
+        const { status, orderId, order_id, orderNumber, date, dateStart, dateEnd, page = 1, limit = 20 } = req.query;
         const userId = req.user.id;
         const isStaff = ['staff', 'manager'].includes(req.user.role);
-        
-        const where = {};
+
+        const filters = [];
         if (!isStaff) {
-            where.user_id = userId;
+            filters.push({ user_id: userId });
         }
         if (status) {
-            where.status = status;
+            filters.push({ status });
         }
+
+        // Match either the internal UUID or the human-readable order number
+        const idQuery = orderId || order_id || orderNumber;
+        if (idQuery) {
+            const value = String(idQuery).trim();
+            // Only compare against the UUID column when the input is a real UUID;
+            // otherwise Postgres rejects the query before the order-number match runs.
+            const idMatches = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+                ? [{ id: value }]
+                : [];
+            filters.push({
+                [Op.or]: [
+                    ...idMatches,
+                    { order_number: { [Op.iLike]: `%${value}%` } }
+                ]
+            });
+        }
+
+        // Filter by calendar day. The browser sends explicit local-day boundaries
+        // so the filter matches the date shown in the UI, regardless of server TZ.
+        if (dateStart && dateEnd) {
+            const start = new Date(dateStart);
+            const end = new Date(dateEnd);
+            if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
+                filters.push({ created_at: { [Op.between]: [start, end] } });
+            }
+        } else if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            filters.push({
+                created_at: {
+                    [Op.between]: [
+                        new Date(`${date}T00:00:00.000Z`),
+                        new Date(`${date}T23:59:59.999Z`)
+                    ]
+                }
+            });
+        }
+
+        const where = filters.length ? { [Op.and]: filters } : {};
         
         const offset = (parseInt(page) - 1) * parseInt(limit);
         
@@ -230,9 +293,21 @@ exports.getOrders = async (req, res, next) => {
         const userMap = {};
         users.forEach(u => { userMap[u.id] = u; });
 
+        // A customer can request cancellation more than once (after a rejection),
+        // so surface the live pending request separately from the historical one.
+        const pendingRequests = await CancellationRequest.findAll({
+            where: {
+                order_id: { [Op.in]: rows.map(o => o.id) },
+                status: 'pending'
+            }
+        });
+        const pendingRequestMap = {};
+        pendingRequests.forEach(r => { pendingRequestMap[r.order_id] = r; });
+
         const ordersWithUser = rows.map(order => {
             const data = order.toJSON();
             data.user = userMap[order.user_id] || null;
+            data.pendingCancellationRequest = pendingRequestMap[order.id] || null;
             return data;
         });
         
@@ -318,63 +393,21 @@ exports.updateOrderStatus = async (req, res, next) => {
         const prevStatus = order.status;
         await order.update({ status }, { transaction: t });
         
-        // Deduct stock when order moves from pending_verification/pending to processing or beyond
+        // Stock was already reserved at payment. Approving only clears the reservation.
         const isForwardStatus = ['processing', 'packed', 'out_for_delivery', 'delivered'].includes(status);
         const wasUnprocessed = ['pending', 'pending_verification'].includes(prevStatus);
-        if (isForwardStatus && wasUnprocessed) {
+        if (isForwardStatus && wasUnprocessed && order.stock_reserved) {
             const existingItems = await OrderItem.findAll({ where: { order_id: id }, transaction: t });
-            for (const item of existingItems) {
-                if (item.size) {
-                    const sizeRow = await ProductSize.findOne({
-                        where: { product_id: item.product_id, size: item.size },
-                        transaction: t
-                    });
-                    if (sizeRow) {
-                        const deductQty = Math.min(item.quantity, sizeRow.stock_quantity);
-                        await ProductSize.update(
-                            { stock_quantity: sizeRow.stock_quantity - deductQty },
-                            { where: { id: sizeRow.id }, transaction: t }
-                        );
-                    }
-                } else {
-                    const product = await Product.findByPk(item.product_id, { transaction: t });
-                    if (product) {
-                        const deductQty = Math.min(item.quantity, product.stock_quantity);
-                        await Product.update(
-                            { stock_quantity: product.stock_quantity - deductQty },
-                            { where: { id: item.product_id }, transaction: t }
-                        );
-                    }
-                }
-            }
+            await stockService.finalizeReservedStock(existingItems, t);
+            await order.update({
+                stock_reserved: false,
+                payment_status: order.payment_status === 'pending' ? 'verified' : order.payment_status
+            }, { transaction: t });
         }
         
-        // Award loyalty points when order is out for delivery
-        if (status === 'out_for_delivery' && prevStatus !== 'cancelled') {
-            const usedLoyalty = parseFloat(order.loyalty_discount) > 0;
-            if (!usedLoyalty) {
-                const pointsEarned = Math.floor(order.total_amount / 10);
-                const loyaltyPoints = await LoyaltyPoint.findOne({
-                    where: { user_id: order.user_id },
-                    transaction: t
-                });
-                if (loyaltyPoints && pointsEarned > 0) {
-                    await LoyaltyPoint.update(
-                        {
-                            balance: loyaltyPoints.balance + pointsEarned,
-                            total_earned: loyaltyPoints.total_earned + pointsEarned
-                        },
-                        { where: { id: loyaltyPoints.id }, transaction: t }
-                    );
-                    await LoyaltyTransaction.create({
-                        user_id: order.user_id,
-                        order_id: order.id,
-                        points: pointsEarned,
-                        type: 'earned',
-                        description: `Earned ${pointsEarned} points from order ${order.order_number}`
-                    }, { transaction: t });
-                }
-            }
+        // Earn 1 point per RM10 on approval, only when no loyalty discount was claimed
+        if (isForwardStatus) {
+            await loyaltyService.awardOrderPoints(order, t);
         }
 
         if (status === 'packed' || status === 'out_for_delivery' || status === 'delivered') {
@@ -402,26 +435,20 @@ exports.updateOrderStatus = async (req, res, next) => {
             }
         }
         
-        if (status === 'cancelled') {
+        if (status === 'cancelled' && prevStatus !== 'cancelled') {
             const orderItems = await OrderItem.findAll({ 
                 where: { order_id: id },
                 transaction: t
             });
-            
-            for (const item of orderItems) {
-                if (item.size) {
-                    await ProductSize.increment(
-                        'stock_quantity',
-                        { by: item.quantity, where: { product_id: item.product_id, size: item.size }, transaction: t }
-                    );
-                } else {
-                    await Product.increment(
-                        'stock_quantity',
-                        { by: item.quantity, where: { id: item.product_id }, transaction: t }
-                    );
-                }
+
+            if (order.stock_reserved) {
+                await stockService.releaseReservedStock(orderItems, t);
+            } else {
+                await stockService.restoreFinalizedStock(orderItems, t);
             }
-            
+            await order.update({ stock_reserved: false }, { transaction: t });
+            await loyaltyService.revokeOrderPoints(order, t);
+
             if (order.loyalty_discount > 0) {
                 const pointsToRefund = Math.round(order.loyalty_discount / 0.10);
                 const loyaltyPoints = await LoyaltyPoint.findOne({ 
@@ -479,13 +506,35 @@ exports.deleteOrder = async (req, res, next) => {
             transaction: t
         });
         
-        for (const item of orderItems) {
-            await Product.increment(
-                'stock_quantity',
-                { by: item.quantity, where: { id: item.product_id }, transaction: t }
-            );
+        if (order.stock_reserved) {
+            await stockService.releaseReservedStock(orderItems, t);
+        } else if (order.status !== 'cancelled') {
+            await stockService.restoreFinalizedStock(orderItems, t);
         }
-        
+
+        // Put back points spent on this order and reverse any points it earned
+        if (parseFloat(order.loyalty_discount) > 0) {
+            const pointsToRefund = Math.round(parseFloat(order.loyalty_discount) / 0.10);
+            const loyaltyPoints = await LoyaltyPoint.findOne({
+                where: { user_id: order.user_id },
+                transaction: t
+            });
+            if (loyaltyPoints) {
+                await LoyaltyPoint.update({
+                    balance: loyaltyPoints.balance + pointsToRefund,
+                    total_used: Math.max(0, loyaltyPoints.total_used - pointsToRefund)
+                }, { where: { id: loyaltyPoints.id }, transaction: t });
+                await LoyaltyTransaction.create({
+                    user_id: order.user_id,
+                    order_id: order.id,
+                    points: pointsToRefund,
+                    type: 'earned',
+                    description: `Refunded ${pointsToRefund} points from deleted order`
+                }, { transaction: t });
+            }
+        }
+        await loyaltyService.revokeOrderPoints(order, t);
+
         await order.destroy({ transaction: t });
         
         await t.commit();

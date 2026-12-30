@@ -17,7 +17,7 @@
     <div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2 flex-shrink-0" href="/" style="text-decoration:none;">
             <div class="lh-1">
-                <span class="brand-mark"><span class="brand-slash">/</span>OUTPOST</span>
+                <span class="brand-mark">OUTPOST</span>
                 <span class="brand-sub">Shah Alam · Uniform Co.</span>
             </div>
         </a>
@@ -59,7 +59,8 @@
                         </div>
                         <div class="form-group">
                             <label>Address</label>
-                            <textarea id="checkoutAddress" rows="3" placeholder="Enter your shipping address" required></textarea>
+                            <textarea id="checkoutAddress" rows="3" placeholder="Add your address in your profile first" required readonly style="background:var(--gray-50);cursor:not-allowed;"></textarea>
+                            <small class="form-text text-muted">This comes from your Profile. Update it there if needed.</small>
                         </div>
                     </div>
 
@@ -81,17 +82,17 @@
                             <div class="form-row">
                                 <div class="form-group" style="grid-column:1/-1;">
                                     <label>Card Number</label>
-                                    <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19">
+                                    <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCardNumber()">
                                 </div>
                             </div>
                             <div class="form-row">
                                 <div class="form-group">
                                     <label>Expiry</label>
-                                    <input type="text" id="cardExpiry" placeholder="MM/YY" maxlength="5">
+                                    <input type="text" id="cardExpiry" placeholder="MM/YY" maxlength="5" oninput="this.classList.remove('invalid')">
                                 </div>
                                 <div class="form-group">
                                     <label>CVV</label>
-                                    <input type="text" id="cardCvv" placeholder="123" maxlength="4">
+                                    <input type="text" id="cardCvv" placeholder="123" maxlength="4" oninput="this.classList.remove('invalid')">
                                 </div>
                             </div>
                         </div>
@@ -111,6 +112,11 @@
                                     <option value="affin">Affin Bank</option>
                                     <option value="islamic">Bank Islam (GoBiz)</option>
                                 </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Bank Account Number</label>
+                                <input type="text" id="fpxAccountNumber" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Enter your bank account number" oninput="clearFieldError('fpxAccountError', 'fpxAccountNumber')">
+                                <div class="field-error" id="fpxAccountError"></div>
                             </div>
                             <div class="bank-notice" style="display:flex;align-items:center;gap:10px;padding:12px;background:#e3f2fd;border-radius:var(--radius-sm);font-size:13px;color:#1565c0;margin-top:8px;">
                                 <i class="fas fa-shield-alt"></i>
@@ -149,6 +155,7 @@
                                 <i class="fas fa-check-circle me-1"></i> <span id="loyaltyAppliedText"></span>
                                 <button class="apply-btn" onclick="removeLoyaltyPoints()" style="margin-left:8px;background:#dc2626;">Remove</button>
                             </div>
+                            <div id="loyaltyEarnInfo" style="margin-top:10px;font-size:12px;color:var(--gray-500);"></div>
                         </div>
                     </div>
 
@@ -201,6 +208,44 @@
                 </div>
 
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- E1: bank rejected the credentials - force a clean re-entry -->
+<div class="modal" id="bankAuthModal">
+    <div class="modal-content" style="max-width:440px;">
+        <div class="modal-header">
+            <h3><i class="fas fa-university"></i> Invalid Bank Credentials</h3>
+            <button class="close-modal" onclick="closeBankAuthModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p id="bankAuthMessage" style="font-size:13px;color:var(--gray-600);margin-bottom:16px;">
+                The bank could not verify your details. Please re-select your bank and re-enter your account number.
+            </p>
+            <div class="form-group">
+                <label>Select Your Bank</label>
+                <select id="bankAuthSelect" onchange="clearFieldError('bankAuthError', 'bankAuthAccount')">
+                    <option value="">-- Select Bank --</option>
+                    <option value="maybank">Maybank2U</option>
+                    <option value="cimb">CIMB Clicks</option>
+                    <option value="public">Public Bank (PBe)</option>
+                    <option value="rhb">RHB Now</option>
+                    <option value="hongleong">Hong Leong Connect</option>
+                    <option value="ambank">AmOnline</option>
+                    <option value="bsn">BSN (myBSN)</option>
+                    <option value="affin">Affin Bank</option>
+                    <option value="islamic">Bank Islam (GoBiz)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Bank Account Number</label>
+                <input type="text" id="bankAuthAccount" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Enter your bank account number" oninput="clearFieldError('bankAuthError', 'bankAuthAccount')">
+                <div class="field-error" id="bankAuthError"></div>
+            </div>
+            <button class="btn-primary full-width" onclick="retryBankAuth()" id="bankAuthRetryBtn">
+                <i class="fas fa-redo me-1"></i> Re-enter &amp; Try Again
+            </button>
         </div>
     </div>
 </div>

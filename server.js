@@ -131,12 +131,17 @@ const startServer = async () => {
 
         try {
             await sequelize.query(`
-                UPDATE products 
+                UPDATE products
                 SET stock_quantity = (
-                    SELECT COALESCE(SUM(stock_quantity), 0) 
-                    FROM product_sizes 
-                    WHERE product_id = products.id
-                )
+                        SELECT COALESCE(SUM(stock_quantity), 0)
+                        FROM product_sizes
+                        WHERE product_id = products.id
+                    ),
+                    reserved_stock = (
+                        SELECT COALESCE(SUM(reserved_stock), 0)
+                        FROM product_sizes
+                        WHERE product_id = products.id
+                    )
                 WHERE EXISTS (
                     SELECT 1 FROM product_sizes WHERE product_id = products.id
                 );

@@ -21,7 +21,7 @@ exports.register = async (req, res, next) => {
             return res.status(400).json({ message: 'Validation error', errors: errors.array() });
         }
 
-        const { email, password, full_name, phone_number, address } = req.body;
+        const { email, password, full_name, phone_number } = req.body;
 
         const existingUser = await User.findOne({ where: { email } });
         if (existingUser) {
@@ -33,7 +33,6 @@ exports.register = async (req, res, next) => {
             password_hash: password,
             full_name,
             phone_number,
-            address,
             role: 'customer'
         });
 

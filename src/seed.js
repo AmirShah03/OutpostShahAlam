@@ -1,6 +1,8 @@
 const User = require('./models/User');
 const Product = require('./models/Product');
 const ProductSize = require('./models/ProductSize');
+const LoyaltyPoint = require('./models/LoyaltyPoint');
+const { sequelize } = require('./config/database');
 
 const defaultUsers = [
   { email: 'staff@outpost.com', full_name: 'Staff Account', password: 'staff123', role: 'staff' },
@@ -47,6 +49,19 @@ async function seedDatabase() {
       });
       console.log(`  ✓ ${u.email} (${u.role})`);
     }
+  }
+
+  // Every user needs a loyalty wallet (older accounts may not have one)
+  const [usersWithoutPoints] = await sequelize.query(`
+    SELECT u.id FROM users u
+    LEFT JOIN loyalty_points lp ON lp.user_id = u.id
+    WHERE lp.id IS NULL
+  `);
+  for (const user of usersWithoutPoints) {
+    await LoyaltyPoint.findOrCreate({
+      where: { user_id: user.id },
+      defaults: { balance: 0, total_earned: 0, total_used: 0 }
+    });
   }
 
   const productCount = await Product.count();

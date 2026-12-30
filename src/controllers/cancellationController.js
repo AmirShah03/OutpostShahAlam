@@ -1,5 +1,7 @@
 const { sequelize } = require('../config/database');
 const { CancellationRequest, Order, OrderItem, Product, ProductSize, Shipment, User, LoyaltyPoint, LoyaltyTransaction } = require('../models');
+const stockService = require('../services/stockService');
+const loyaltyService = require('../services/loyaltyService');
 
 // ===== REQUEST CANCELLATION =====
 exports.requestCancellation = async (req, res, next) => {
@@ -151,20 +153,14 @@ exports.processCancellation = async (req, res, next) => {
                 transaction: t
             });
             
-            for (const item of orderItems) {
-                if (item.size) {
-                    await ProductSize.increment(
-                        'stock_quantity',
-                        { by: item.quantity, where: { product_id: item.product_id, size: item.size }, transaction: t }
-                    );
-                } else {
-                    await Product.increment(
-                        'stock_quantity',
-                        { by: item.quantity, where: { id: item.product_id }, transaction: t }
-                    );
-                }
+            if (order.stock_reserved) {
+                await stockService.releaseReservedStock(orderItems, t);
+            } else {
+                await stockService.restoreFinalizedStock(orderItems, t);
             }
-            
+            await order.update({ stock_reserved: false }, { transaction: t });
+            await loyaltyService.revokeOrderPoints(order, t);
+
             await Shipment.update(
                 { status: 'cancelled' },
                 { where: { order_id: order.id }, transaction: t }

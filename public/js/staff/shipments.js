@@ -63,6 +63,9 @@ async function loadShipments() {
                                 <td><span class="tbl-date">${estDate}</span>${estTime ? `<br><span class="tbl-sub">by ${estTime}</span>` : ''}</td>
                                 <td><span class="status-badge ${statusClass}">${(s.status || 'pending').toUpperCase()}</span></td>
                                 <td class="tbl-actions">
+                                    ${['cancelled', 'delivered'].includes(s.status)
+                                        ? `<span class="status-badge ${statusClass}">${(s.status || '').toUpperCase()}</span>`
+                                        : ''}
                                     <button class="btn btn-edit" onclick="openShipmentModal('${order.id}')"><i class="fas fa-edit"></i> Update</button>
                                 </td>
                             </tr>`;

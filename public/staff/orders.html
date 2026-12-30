@@ -49,11 +49,34 @@
                         <option value="cancellation_requested">Cancellation Requested</option>
                         <option value="cancelled">Cancelled</option>
                     </select>
-                    <input type="date" id="orderDateFilter" onchange="loadOrders()">
+                    <input type="text" id="orderIdFilter" placeholder="Search Order ID" aria-label="Search Order ID" onkeydown="if(event.key==='Enter')loadOrders()">
+                    <input type="date" id="orderDateFilter" aria-label="Filter orders by date" onchange="loadOrders()">
+                    <button class="btn btn-sm btn-outline-dark" onclick="loadOrders()"><i class="fas fa-search me-1"></i>Search</button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="clearStaffOrderFilters()">Clear</button>
                 </div>
             </div>
             <div id="ordersList">
                 <div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading orders...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ORDER DETAIL MODAL ===== -->
+    <div class="modal-overlay" id="staffOrderDetailModal">
+        <div class="modal-card" style="max-width:460px;">
+            <div class="modal-card-header">
+                <h5 class="fw-bold mb-0"><i class="fas fa-receipt me-2"></i>Order Details</h5>
+                <button class="btn-close-modal" onclick="closeStaffOrderDetailModal()">&times;</button>
+            </div>
+            <div class="modal-card-body">
+                <div class="order-detail-grid">
+                    <div class="order-detail-row"><span class="order-detail-label">Order ID</span><span class="order-detail-value" id="staffOrderDetailNumber">–</span></div>
+                    <div class="order-detail-row"><span class="order-detail-label">Order Date</span><span class="order-detail-value" id="staffOrderDetailDate">–</span></div>
+                    <div class="order-detail-row"><span class="order-detail-label">Order Time</span><span class="order-detail-value" id="staffOrderDetailTime">–</span></div>
+                    <div class="order-detail-row"><span class="order-detail-label">Amount</span><span class="order-detail-value" id="staffOrderDetailAmount">–</span></div>
+                    <div class="order-detail-row"><span class="order-detail-label">Payment Status</span><span class="order-detail-value" id="staffOrderDetailPaymentStatus">–</span></div>
+                    <div class="order-detail-row"><span class="order-detail-label">Delivery Status</span><span class="order-detail-value" id="staffOrderDetailDeliveryStatus">–</span></div>
+                </div>
             </div>
         </div>
     </div>

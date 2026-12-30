@@ -199,7 +199,6 @@ async function handleRegister(e) {
     const full_name = document.getElementById('registerName').value.trim();
     const email = document.getElementById('registerEmail').value.trim();
     const phone_number = document.getElementById('registerPhone').value.trim();
-    const address = document.getElementById('registerAddress').value.trim();
     const password = document.getElementById('registerPassword').value;
     if (!full_name || !email || !password) {
         showNotification('Please fill in all required fields', 'error');
@@ -213,7 +212,7 @@ async function handleRegister(e) {
         const response = await fetch(`${API_URL}/api/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ full_name, email, phone_number, address, password })
+            body: JSON.stringify({ full_name, email, phone_number, password })
         });
         const data = await response.json();
         if (response.ok) {

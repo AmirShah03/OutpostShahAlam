@@ -1,8 +1,38 @@
 const API_URL = window.location.origin;
+const MAX_CART_QUANTITY = 100;
 let currentUser = null;
 let token = null;
 let cart = [];
 let selectedCartItems = new Set();
+
+function hasProfileAddress(user = currentUser) {
+    return !!(user && String(user.address || '').trim());
+}
+
+async function requireCheckoutAddress() {
+    if (!token) {
+        showNotification('Please sign in first', 'error');
+        return false;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/api/profile`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (response.ok) {
+            const user = await response.json();
+            currentUser.address = user.address;
+            localStorage.setItem('user', JSON.stringify(currentUser));
+        }
+    } catch (e) {}
+
+    if (hasProfileAddress()) return true;
+
+    showNotification('Please add your delivery address in your profile before checkout', 'error');
+    sessionStorage.setItem('profileNotice', 'Please add your delivery address in your profile before checkout.');
+    window.location.href = '/#page=profile';
+    return false;
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     const storedToken = localStorage.getItem('token');
@@ -54,7 +84,9 @@ async function loadCart() {
                 name: item.product ? item.product.name : 'Product',
                 image_url: item.product ? item.product.image_url : null,
                 price: item.product ? parseFloat(item.product.price) : 0,
-                quantity: item.quantity
+                quantity: item.quantity,
+                size: item.size || null,
+                available_stock: item.available_stock
             }));
             localStorage.setItem('cart', JSON.stringify(cart));
             updateCartUI();
@@ -134,7 +166,8 @@ function renderCart() {
                 <div class="item-quantity">
                     <button class="qty-btn" onclick="updateCartQuantity(${index}, -1)">-</button>
                     <span style="font-weight:800;font-size:15px;min-width:20px;text-align:center;">${item.quantity}</span>
-                    <button class="qty-btn" onclick="updateCartQuantity(${index}, 1)">+</button>
+                    <button class="qty-btn" onclick="updateCartQuantity(${index}, 1)" title="Maximum ${Math.min(MAX_CART_QUANTITY, item.available_stock !== undefined ? item.available_stock : MAX_CART_QUANTITY)}">+</button>
+                    ${item.available_stock !== undefined ? `<span style="font-size:10px;color:var(--gray-400);display:block;text-align:center;">${item.available_stock} in stock</span>` : ''}
                 </div>
                 <div class="item-subtotal">RM ${itemSubtotal.toFixed(2)}</div>
                 <button class="btn-remove-item" onclick="removeItemFromCart(${index})"><i class="fas fa-trash-alt"></i></button>
@@ -161,8 +194,8 @@ function renderCart() {
                 <button class="btn-primary full-width btn-large" onclick="proceedToCheckout()" style="border:none;cursor:pointer;" ${!hasSelected ? 'disabled' : ''}>
                     Proceed to Checkout <i class="fas fa-arrow-right"></i>
                 </button>
-                <div style="text-align:center;margin-top:16px;">
-                    <a href="/" style="color:var(--gray-500);text-decoration:none;font-size:13px;font-weight:700;letter-spacing:0.5px;">
+                <div class="continue-shopping">
+                    <a href="/" style="color:var(--gray-500);text-decoration:none;font-size:12px;font-weight:700;letter-spacing:0.5px;">
                         <i class="fas fa-arrow-left"></i> Continue Shopping
                     </a>
                 </div>
@@ -191,11 +224,12 @@ function toggleCartItem(index, checked) {
     renderCart();
 }
 
-function proceedToCheckout() {
+async function proceedToCheckout() {
     if (selectedCartItems.size === 0) {
         showNotification('Please select items to checkout', 'error');
         return;
     }
+    if (!(await requireCheckoutAddress())) return;
     const selected = Array.from(selectedCartItems);
     sessionStorage.setItem('checkoutItems', JSON.stringify(selected));
     window.location.href = '/checkout.html';
@@ -203,23 +237,40 @@ function proceedToCheckout() {
 
 async function updateCartQuantity(index, change) {
     if (!cart[index]) return;
-    
-    const newQty = cart[index].quantity + change;
+
     const item = cart[index];
+    const newQty = parseInt(item.quantity, 10) + change;
 
     if (newQty <= 0) {
         await removeItemFromCart(index);
         return;
     }
 
-    cart[index].quantity = newQty;
+    if (newQty > MAX_CART_QUANTITY) {
+        showNotification(`Maximum ${MAX_CART_QUANTITY} items allowed in cart`, 'error');
+        return;
+    }
+
+    const cartTotal = cart.reduce((sum, i) => sum + (parseInt(i.quantity, 10) || 0), 0);
+    if (cartTotal + change > MAX_CART_QUANTITY) {
+        showNotification(`Maximum ${MAX_CART_QUANTITY} items allowed in cart`, 'error');
+        return;
+    }
+
+    if (item.available_stock !== undefined && item.available_stock !== null && newQty > item.available_stock) {
+        showNotification(`Only ${item.available_stock} available${item.size ? ` for size ${item.size}` : ''}`, 'error');
+        return;
+    }
+
+    const oldQty = item.quantity;
+    item.quantity = newQty;
     localStorage.setItem('cart', JSON.stringify(cart));
     updateCartUI();
     renderCart();
 
     if (token && item.cart_item_id) {
         try {
-            await fetch(`${API_URL}/api/cart/items/${item.cart_item_id}`, {
+            const response = await fetch(`${API_URL}/api/cart/item/${item.cart_item_id}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -227,7 +278,21 @@ async function updateCartQuantity(index, change) {
                 },
                 body: JSON.stringify({ quantity: newQty })
             });
-        } catch (e) { console.error('Error updating cart item API:', e); }
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                item.quantity = oldQty;
+                localStorage.setItem('cart', JSON.stringify(cart));
+                updateCartUI();
+                renderCart();
+                showNotification(data.message || 'Failed to update quantity', 'error');
+            }
+        } catch (e) {
+            item.quantity = oldQty;
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartUI();
+            renderCart();
+            showNotification('Failed to update quantity', 'error');
+        }
     }
 }
 
@@ -249,7 +314,7 @@ async function removeItemFromCart(index) {
 
     if (token && item.cart_item_id) {
         try {
-            await fetch(`${API_URL}/api/cart/items/${item.cart_item_id}`, {
+            await fetch(`${API_URL}/api/cart/item/${item.cart_item_id}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
             });
@@ -330,7 +395,6 @@ async function handleRegister(e) {
     const full_name = document.getElementById('registerName').value.trim();
     const email = document.getElementById('registerEmail').value.trim();
     const phone_number = document.getElementById('registerPhone').value.trim();
-    const address = document.getElementById('registerAddress').value.trim();
     const password = document.getElementById('registerPassword').value;
     if (!full_name || !email || !password) {
         showNotification('Please fill in all required fields', 'error');
@@ -344,14 +408,17 @@ async function handleRegister(e) {
         const response = await fetch(`${API_URL}/api/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ full_name, email, phone_number, address, password })
+            body: JSON.stringify({ full_name, email, phone_number, password })
         });
         const data = await response.json();
         if (response.ok) {
-            showNotification('Registration successful! Please login. 🎉');
-            switchTab('login');
-            document.getElementById('loginEmail').value = email;
+            token = data.token;
+            currentUser = data.user;
+            localStorage.setItem('token', token);
+            localStorage.setItem('user', JSON.stringify(currentUser));
             document.getElementById('registerForm').reset();
+            sessionStorage.setItem('profileNotice', 'Please add your delivery address in your profile before checkout.');
+            window.location.href = '/#page=profile';
         } else {
             showNotification(data.message || 'Registration failed', 'error');
         }

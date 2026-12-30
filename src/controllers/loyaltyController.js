@@ -7,14 +7,11 @@ exports.getPoints = async (req, res, next) => {
   try {
     const userId = req.user.id;
     
-    const loyaltyPoints = await LoyaltyPoint.findOne({
-      where: { user_id: userId }
+    const [loyaltyPoints] = await LoyaltyPoint.findOrCreate({
+      where: { user_id: userId },
+      defaults: { balance: 0, total_earned: 0, total_used: 0 }
     });
-    
-    if (!loyaltyPoints) {
-      return res.status(404).json({ message: 'Loyalty points not found' });
-    }
-    
+
     res.json({
       balance: loyaltyPoints.balance,
       total_earned: loyaltyPoints.total_earned,
@@ -71,7 +68,11 @@ exports.getAvailablePointsForOrder = async (req, res, next) => {
       where: { user_id: userId }
     });
     
-    const maxPointsToUse = Math.floor(order.subtotal / 0.10); // Max points based on subtotal
+    // Max 20% of the final checkout price (1 point = RM0.10), never above subtotal
+    const originalTotal = (parseFloat(order.subtotal) || 0) +
+        (parseFloat(order.tax) || 0) + (parseFloat(order.delivery_charge) || 0);
+    const maxDiscount = Math.min(originalTotal * 0.20, parseFloat(order.subtotal) || 0);
+    const maxPointsToUse = Math.floor(maxDiscount / 0.10);
     
     res.json({
       balance: loyaltyPoints ? loyaltyPoints.balance : 0,

@@ -8,6 +8,7 @@ let currentUser = null;
 
 // Size & Image state
 let sizes = [];
+let editSizes = [];
 let selectedImage = '';
 let uploadedFile = null;
 let uploadedImageData = null;
@@ -39,6 +40,7 @@ document.addEventListener('DOMContentLoaded', function() {
     loadProducts();
     setupUpload();
     setupFormValidation();
+    setupEditSizeOptions();
     
     document.getElementById('addProductForm').addEventListener('submit', handleAddProduct);
     document.getElementById('editProductForm').addEventListener('submit', handleEditProduct);
@@ -118,9 +120,10 @@ async function loadProducts() {
                             const imgHtml = product.image_url
                                 ? `<img src="${product.image_url}" alt="${product.name}" onerror="this.style.display='none'" style="width:40px;height:40px;object-fit:cover;border-radius:6px;">`
                                 : `<span style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#f0f0f0;border-radius:6px;color:#bbb;"><i class="fas fa-tshirt"></i></span>`;
+                            const reserved = parseInt(product.reserved_stock, 10) || 0;
                             return `<tr>
                                 <td style="text-align:center;">${imgHtml}</td>
-                                <td><strong>${escapeHtml(product.name)}</strong><br><span class="tbl-sub">Stock: ${totalStock}</span></td>
+                                <td><strong>${escapeHtml(product.name)}</strong><br><span class="tbl-sub">Stock: ${totalStock}${reserved > 0 ? ` · Reserved: ${reserved}` : ''}</span></td>
                                 <td><span class="status-badge badge-warning" style="font-size:10px;">${product.category || 'Uncategorized'}</span></td>
                                 <td><strong>RM ${parseFloat(product.price).toFixed(2)}</strong></td>
                                 <td><div style="display:flex;gap:4px;flex-wrap:wrap;">${sizesHtml}</div></td>
@@ -236,6 +239,94 @@ function renderSizes() {
     });
     html += `</tbody></table>`;
     container.innerHTML = html;
+}
+
+// ============================================
+// EDIT SIZE MANAGEMENT (stock can be changed per size)
+// ============================================
+function setupEditSizeOptions() {
+    const source = document.getElementById('sizeSelect');
+    const target = document.getElementById('editSizeSelect');
+    if (!source || !target) return;
+    target.innerHTML = source.innerHTML;
+    target.value = 'M';
+}
+
+function renderEditSizes() {
+    const container = document.getElementById('editSizeList');
+    if (!container) return;
+
+    if (editSizes.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-boxes"></i>
+                <p>No sizes added yet</p>
+                <span>Add sizes below</span>
+            </div>
+        `;
+        return;
+    }
+
+    let html = `
+        <table class="size-table">
+            <thead>
+                <tr><th>Size</th><th>Stock</th><th>Extra Price</th><th style="text-align:center;">Action</th></tr>
+            </thead>
+            <tbody>
+    `;
+    editSizes.forEach((s, index) => {
+        html += `
+            <tr>
+                <td><strong>${escapeHtml(s.size)}</strong></td>
+                <td><input type="number" min="0" value="${parseInt(s.stock, 10) || 0}" oninput="updateEditSize(${index}, 'stock', this.value)"></td>
+                <td><input type="number" min="0" step="0.01" value="${parseFloat(s.priceAdj) || 0}" oninput="updateEditSize(${index}, 'priceAdj', this.value)"></td>
+                <td style="text-align:center;">
+                    <button type="button" class="btn-remove-size" onclick="removeEditSize(${index})" title="Remove size">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+}
+
+function updateEditSize(index, field, value) {
+    if (!editSizes[index]) return;
+    const number = field === 'stock' ? parseInt(value, 10) : parseFloat(value);
+    editSizes[index][field] = isNaN(number) || number < 0 ? 0 : number;
+}
+
+function addEditSize() {
+    const sizeSelect = document.getElementById('editSizeSelect');
+    const size = sizeSelect.value;
+    const stock = parseInt(document.getElementById('editSizeStock').value, 10) || 0;
+    const priceAdj = parseFloat(document.getElementById('editSizePriceAdj').value) || 0;
+
+    if (!size) {
+        showNotification('Please select a size', 'error');
+        return;
+    }
+    if (editSizes.find(s => s.size === size)) {
+        showNotification(`Size "${size}" already added!`, 'error');
+        return;
+    }
+
+    // No id = brand new size row; existing rows keep their id from the API
+    editSizes.push({ size, stock: Math.max(stock, 0), priceAdj: Math.max(priceAdj, 0) });
+    renderEditSizes();
+    document.getElementById('editSizeStock').value = '';
+    document.getElementById('editSizePriceAdj').value = '';
+    sizeSelect.value = 'M';
+    showNotification(`Added ${size} with ${Math.max(stock, 0)} stock`);
+}
+
+function removeEditSize(index) {
+    const size = editSizes[index].size;
+    editSizes.splice(index, 1);
+    renderEditSizes();
+    showNotification(`Removed ${size}`);
 }
 
 // ============================================
@@ -428,12 +519,28 @@ function editProduct(productId) {
     fetch(`${API_URL}/api/products/${productId}`)
         .then(res => res.json())
         .then(product => {
+            if (!product || !product.id) {
+                showNotification('Failed to load product details', 'error');
+                return;
+            }
             document.getElementById('editProdId').value = product.id;
             document.getElementById('editProdName').value = product.name;
             document.getElementById('editProdDesc').value = product.description || '';
             document.getElementById('editProdPrice').value = product.price;
             document.getElementById('editProdCategory').value = product.category || 'Uniform';
             document.getElementById('editProdImage').value = product.image_url || '';
+
+            editSizes = (product.sizes || []).map(s => ({
+                id: s.id,
+                size: s.size,
+                stock: parseInt(s.stock_quantity, 10) || 0,
+                priceAdj: parseFloat(s.price_adjustment) || 0
+            }));
+            renderEditSizes();
+            document.getElementById('editSizeStock').value = '';
+            document.getElementById('editSizePriceAdj').value = '';
+            document.getElementById('editSizeSelect').value = 'M';
+
             document.getElementById('editProductModal').classList.add('active');
         })
         .catch(() => showNotification('Failed to load product details', 'error'));
@@ -442,12 +549,33 @@ function editProduct(productId) {
 async function handleEditProduct(e) {
     e.preventDefault();
     const id = document.getElementById('editProdId').value;
+
+    // Auto-add a size if staff typed stock but forgot to click 'Add'
+    const pendingStockVal = parseInt(document.getElementById('editSizeStock').value, 10);
+    if (editSizes.length === 0 && !isNaN(pendingStockVal) && pendingStockVal > 0) {
+        addEditSize();
+    }
+    if (editSizes.length === 0) {
+        showNotification('At least one size with stock is required', 'error');
+        return;
+    }
+
+    const calculatedStock = editSizes.reduce((sum, s) => sum + (parseInt(s.stock, 10) || 0), 0);
     const product = {
         name: document.getElementById('editProdName').value,
         description: document.getElementById('editProdDesc').value,
         price: parseFloat(document.getElementById('editProdPrice').value),
         category: document.getElementById('editProdCategory').value,
-        image_url: document.getElementById('editProdImage').value
+        image_url: document.getElementById('editProdImage').value,
+        stock_quantity: calculatedStock,
+        stock: calculatedStock,
+        sizes: editSizes.map(s => ({
+            id: s.id,
+            size: s.size,
+            stock: s.stock,
+            stock_quantity: s.stock,
+            priceAdj: s.priceAdj
+        }))
     };
     try {
         const response = await fetch(`${API_URL}/api/products/${id}`, {
@@ -531,6 +659,9 @@ window.showAddProductModal = showAddProductModal;
 window.closeModal = closeModal;
 window.addSize = addSize;
 window.removeSize = removeSize;
+window.addEditSize = addEditSize;
+window.removeEditSize = removeEditSize;
+window.updateEditSize = updateEditSize;
 window.deleteProduct = deleteProduct;
 window.logout = logout;
 window.switchImageTab = switchImageTab;

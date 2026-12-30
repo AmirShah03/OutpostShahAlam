@@ -254,7 +254,7 @@
 
     <!-- ===== EDIT PRODUCT MODAL ===== -->
     <div class="modal" id="editProductModal">
-        <div class="modal-content">
+        <div class="modal-content modal-lg">
             <div class="modal-header">
                 <h3><i class="fas fa-edit"></i> Edit Product</h3>
                 <button class="close-modal" onclick="closeModal('editProductModal')">&times;</button>
@@ -285,6 +285,36 @@
                             </select>
                         </div>
                     </div>
+                    <!-- ===== SIZES & STOCK ===== -->
+                    <div class="form-section">
+                        <div class="section-title">
+                            <i class="fas fa-ruler-combined"></i>
+                            <span>Sizes &amp; Stock</span>
+                        </div>
+                        <div id="editSizeList"></div>
+                        <div class="size-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Size</label>
+                                    <select id="editSizeSelect"></select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Stock</label>
+                                    <input type="number" id="editSizeStock" placeholder="0" min="0">
+                                </div>
+                                <div class="form-group">
+                                    <label>Extra Price (RM)</label>
+                                    <input type="number" id="editSizePriceAdj" placeholder="0.00" step="0.01" min="0">
+                                </div>
+                                <div class="form-group size-add-btn">
+                                    <button type="button" class="btn-add-size" onclick="addEditSize()">
+                                        <i class="fas fa-plus"></i> Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="form-group">
                         <label>Image URL</label>
                         <input type="url" id="editProdImage" placeholder="https://example.com/image.jpg">

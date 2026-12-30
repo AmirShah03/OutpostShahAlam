@@ -64,7 +64,10 @@ async function loadCancellations() {
                                     ${r.status === 'pending' ? `
                                         <button class="btn btn-approve" onclick="processCancel('${r.id}', 'approve')"><i class="fas fa-check"></i> Approve</button>
                                         <button class="btn btn-reject" onclick="processCancel('${r.id}', 'reject')"><i class="fas fa-times"></i> Reject</button>
-                                    ` : '<span class="tbl-sub">Processed</span>'}
+                                    ` : `
+                                        <span class="status-badge ${statusClass}">${r.status.toUpperCase()}</span>
+                                        <a href="/staff/orders.html" class="btn btn-edit" title="View this order"><i class="fas fa-eye"></i> Order</a>
+                                    `}
                                 </td>
                             </tr>`;
                         }).join('')}

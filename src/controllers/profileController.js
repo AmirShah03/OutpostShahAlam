@@ -32,6 +32,10 @@ exports.updateProfile = async (req, res, next) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
+    if ((!user.address || !String(user.address).trim()) && (!address || !String(address).trim())) {
+      return res.status(400).json({ message: 'Please add your delivery address before checkout' });
+    }
+
     await user.update({
       full_name: full_name || user.full_name,
       phone_number: phone_number || user.phone_number,

@@ -10,8 +10,7 @@ router.post('/register', [
     body('email').isEmail().normalizeEmail().withMessage('Valid email is required'),
     body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
     body('full_name').notEmpty().withMessage('Full name is required'),
-    body('phone_number').optional().isString(),
-    body('address').optional().isString()
+    body('phone_number').optional().isString()
 ], validateRequest, authController.register);
 
 router.post('/login', [

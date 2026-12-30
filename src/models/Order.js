@@ -18,6 +18,8 @@ const Order = sequelize.define('Order', {
     status: { type: DataTypes.STRING(50), defaultValue: 'pending' },
     payment_method: { type: DataTypes.STRING(50), allowNull: true },
     payment_status: { type: DataTypes.STRING(50), defaultValue: 'pending' },
+    stock_reserved: { type: DataTypes.BOOLEAN, defaultValue: false },
+    loyalty_earned: { type: DataTypes.BOOLEAN, defaultValue: false },
     shipping_address: { type: DataTypes.TEXT, allowNull: false },
     phone_number: { type: DataTypes.STRING(20), allowNull: true },
     receipt_image_url: { type: DataTypes.TEXT, allowNull: true },
